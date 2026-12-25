@@ -5,7 +5,7 @@ import { Host } from "../src/engine/host.ts";
 import type { FromHost, Storage } from "../src/engine/host.ts";
 import { makeBackup, readBackup } from "../src/engine/state.ts";
 import type { StateRecord } from "../src/engine/state.ts";
-import { shippedContent, TestWorld } from "./helpers.ts";
+import { shipped, TestWorld } from "./helpers.ts";
 
 const coin: StateRecord = { kind: "item", at: "p:a" };
 
@@ -31,7 +31,7 @@ describe("the host", () => {
 
   test("forgets a command that could not be saved, and tells nobody", async () => {
     const save = vi.fn(working.save);
-    const host = await Host.open(shippedContent, { ...working, save });
+    const host = await Host.open({ shipped }, { ...working, save });
     const heard: FromHost[] = [];
     await host.connect("ann", (message) => heard.push(message));
     save.mockRejectedValueOnce(new Error("disk full"));
@@ -43,20 +43,20 @@ describe("the host", () => {
   });
 
   test("restores a backup, and keeps the world when a file is damaged", async () => {
-    const host = await Host.open(shippedContent, working);
+    const host = await Host.open({ shipped }, working);
     await host.connect("ann", () => {});
     await host.command("ann", 'create character "Ann"');
-    const backup = await host.backup("");
+    const backup = await host.backup();
     await host.command("ann", 'create character "Beth"');
     await expect(host.restore("{}")).rejects.toThrow("not an Open Mud backup");
-    expect(await host.backup("")).toContain("Beth");
+    expect(await host.backup()).toContain("Beth");
     await host.restore(backup);
-    expect(readBackup(await host.backup(""))).toEqual(readBackup(backup));
+    expect(readBackup(await host.backup())).toEqual(readBackup(backup));
   });
 });
 
 describe("backups", () => {
-  const withRecords = (records: unknown, format = 1): string => JSON.stringify({ openMud: "world backup", format, records });
+  const withRecords = (records: unknown, format = 2): string => JSON.stringify({ openMud: "world backup", format, records });
 
   test("survive a round trip", () => {
     const world = new TestWorld();

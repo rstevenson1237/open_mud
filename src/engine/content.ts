@@ -8,6 +8,7 @@ export const PACK_FORMAT = 1;
 export const VOID = "void";
 
 export interface PackFile {
+  /** The pack's id, followed by .md */
   name: string;
   text: string;
 }
@@ -30,7 +31,8 @@ export interface Region {
   name: string;
   description: string;
   genre: string;
-  visibility: "public" | "unlisted";
+  /** Unlisted regions can be entered by id. Private ones admit only their owner. */
+  visibility: "public" | "unlisted" | "private";
   art?: Art;
   /** Where visitors arrive. The void has none. */
   entrance?: string;
@@ -86,7 +88,7 @@ export const STYLE_CHOICES = {
   effect: ["glow", "fade"],
 } as const;
 
-const SLUG = /^[a-z][a-z0-9-]*$/;
+export const SLUG = /^[a-z][a-z0-9-]*$/;
 
 export function loadContent(files: PackFile[]): { content: Content; problems: Problem[] } {
   const loader = new Loader();
@@ -105,8 +107,7 @@ class Loader {
   readonly problems: Problem[] = [];
   /** Checks that must wait until every file has been read. */
   private readonly later: (() => void)[] = [];
-  private readonly packs = new Set<string>();
-  /** Ids are unique in a region across every kind of thing except styles. */
+  /** Ids are unique in a region across every kind of thing. */
   private readonly usedIds = new Set<string>();
 
   readFile(file: PackFile): void {
@@ -132,7 +133,9 @@ class Loader {
       return;
     }
     const pack = this.readPack(first, file.name);
-    if (pack) for (const node of rest) this.readDefinition(node, pack, file.name);
+    if (!pack) return;
+    for (const node of rest) this.readDefinition(node, pack, file.name);
+    if (!this.content.regions.has(pack)) this.report(file.name, first.line, `Add this pack's region, as: region ${pack} { }`);
   }
 
   checkReferences(): void {
@@ -150,11 +153,10 @@ class Loader {
       return undefined;
     }
     if (!id) return undefined;
-    if (this.packs.has(id)) {
-      this.report(file, node.line, `Another file already defines the pack "${id}".`);
+    if (file !== `${id}.md`) {
+      this.report(file, node.line, `This file holds the pack "${file.replace(/\.md$/, "")}", so its id cannot be "${id}".`);
       return undefined;
     }
-    this.packs.add(id);
     return id;
   }
 
@@ -176,7 +178,7 @@ class Loader {
     const name = fields.text("name");
     const description = this.description(fields, pack);
     const genre = fields.optionalText("genre") ?? "";
-    const visibility = fields.choice("visibility", ["public", "unlisted"]) ?? "unlisted";
+    const visibility = fields.choice("visibility", ["public", "unlisted", "private"]) ?? "unlisted";
     const entrance = fields.optionalText("entrance");
     const art = fields.art();
     fields.finish();
@@ -215,9 +217,6 @@ class Loader {
     const location: Location = { id, region, name, description, exits: exits.filter((exit) => exit !== undefined) };
     if (art) location.art = art;
     this.content.locations.set(id, location);
-    this.later.push(() => {
-      if (!this.content.regions.has(region)) fields.error(`The pack "${region}" has locations but no region.`);
-    });
   }
 
   private readExit(node: KdlNode, parent: Fields, region: string): Exit | undefined {
@@ -256,16 +255,14 @@ class Loader {
   }
 
   private readStyle(fields: Fields, region: string): void {
-    const slug = fields.slug();
-    const style: Style = { id: `${region}:${slug}` };
+    const id = this.newId(fields, region);
+    const style: Style = { id: id ?? "" };
     for (const aspect of ["color", "font", "spacing", "effect"] as const) {
       const chosen = fields.choice(aspect, STYLE_CHOICES[aspect]);
       if (chosen) style[aspect] = chosen;
     }
     fields.finish();
-    if (!slug) return;
-    if (this.content.styles.has(style.id)) return fields.error(`The style "${slug}" is defined twice.`);
-    this.content.styles.set(style.id, style);
+    if (id) this.content.styles.set(id, style);
   }
 
   /** Reads a description and later checks that its styles exist. */
@@ -285,7 +282,7 @@ class Loader {
     const slug = fields.slug();
     if (!slug) return undefined;
     const id = `${region}:${slug}`;
-    if (this.usedIds.has(id)) {
+    if (this.usedIds.has(id) || slug === region) {
       fields.error(`The id "${slug}" is already used in this region.`);
       return undefined;
     }

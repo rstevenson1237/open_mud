@@ -4,13 +4,13 @@ import { findNamed } from "../src/engine/names.ts";
 
 describe("commands", () => {
   test.each([
-    ["n", { verb: "go", args: ["north"] }],
-    ["LOOK", { verb: "look", args: [] }],
-    ["take “rusty lantern”", { verb: "take", args: ["rusty lantern"] }],
-    ["take coin nth=2", { verb: "take", args: ["coin"], nth: 2 }],
-    ["say It's (fine); \"really\" {", { verb: "say", args: ["It's (fine); \"really\" {"] }],
-    ['"hello', { verb: "say", args: ["hello"] }],
-    [":waves", { verb: "emote", args: ["waves"] }],
+    ["n", { verb: "go", args: ["north"], fields: [] }],
+    ["LOOK", { verb: "look", args: [], fields: [] }],
+    ["take “rusty lantern”", { verb: "take", args: ["rusty lantern"], fields: [] }],
+    ["take coin nth=2", { verb: "take", args: ["coin"], number: 2, fields: [] }],
+    ["say It's (fine); \"really\" {", { verb: "say", args: ["It's (fine); \"really\" {"], fields: [] }],
+    ['"hello', { verb: "say", args: ["hello"], fields: [] }],
+    [":waves", { verb: "emote", args: ["waves"], fields: [] }],
   ])("reads %s", (line, command) => expect(parseCommand(line)).toEqual(command));
 
   test.each([
@@ -24,9 +24,10 @@ describe("commands", () => {
     ["take coin nth=0", "whole number"],
     ["take coin colour=red", "does not use colour="],
     ['take "coin', "I could not read that"],
+    [`say ${"x".repeat(2001)}`, "too long to say"],
     ["say", "Add some words"],
     ["   ", "Type a command"],
-    ["x".repeat(2001), "too long"],
+    ["x".repeat(20_001), "too long"],
   ])("explains what is wrong with %s", (line, advice) => expect(() => parseCommand(line)).toThrow(advice));
 });
 

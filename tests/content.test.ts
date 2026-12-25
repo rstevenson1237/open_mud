@@ -2,15 +2,15 @@ import { describe, expect, test } from "vitest";
 import { loadContent } from "../src/engine/content.ts";
 import type { Problem } from "../src/engine/content.ts";
 import { readMarkup } from "../src/engine/markup.ts";
-import { readPackFiles } from "../src/server/packs.ts";
+import { shipped } from "./helpers.ts";
 
 function problemsIn(kdl: string): Pick<Problem, "line" | "message" | "severity">[] {
   const text = `# Notes\n\n\`\`\`kdl\npack p version="1" format=1\n${kdl}\n\`\`\`\n`;
   return loadContent([{ name: "p.md", text }]).problems;
 }
 
-test("the shipped packs have no problems", async () => {
-  expect(loadContent(await readPackFiles()).problems).toEqual([]);
+test("the shipped packs have no problems", () => {
+  expect(loadContent([...shipped.packs, { name: "home-template.md", text: shipped.homeTemplate }]).problems).toEqual([]);
 });
 
 describe("problems name the line in the Markdown file", () => {
@@ -27,7 +27,8 @@ describe("problems name the line in the Markdown file", () => {
     ['region q { name "P"; description "P"; entrance a }', 5, "must share its id"],
     ['location a { name "A"; description "A"; exit up to=b }', 5, 'leads to "b"'],
     ['location a { name "A"; description "A"; art "x" }', 5, "cannot see it"],
-    ['style s\nstyle s', 6, "defined twice"],
+    ['style s\nstyle s', 6, "already used"],
+    ["item p", 5, "already used"],
   ])("%s", (kdl, line, message) => {
     expect(problemsIn(kdl)).toContainEqual(expect.objectContaining({ line, message: expect.stringContaining(message) }));
   });
@@ -39,7 +40,7 @@ test("a pack from another format is refused", () => {
 });
 
 test("example blocks are ignored", () => {
-  const text = '```kdl\npack p version="1" format=1\n```\n\n```kdl example\nnonsense (\n```';
+  const text = '```kdl\npack p version="1" format=1\nregion p { name "P"; description "P"; entrance a }\nlocation a { name "A"; description "A" }\n```\n\n```kdl example\nnonsense (\n```';
   expect(loadContent([{ name: "p.md", text }]).problems).toEqual([]);
 });
 

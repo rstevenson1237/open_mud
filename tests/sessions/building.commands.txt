@@ -1,0 +1,24 @@
+create character "Robin"
+home
+dig north garden
+create item stone-bench { name "Stone Bench"; fixed; description "Cold, but *yours*."; in garden }
+show garden
+changes
+north
+publish
+north
+look bench
+change bench { name "Mossy Bench"; tags { add stone moss } }
+change garden { name "The Garden"; exit north to=nowhere }
+check
+publish
+change garden { exit north #null }
+publish
+look
+remove stone-bench
+publish
+look
+undo
+look
+history
+export

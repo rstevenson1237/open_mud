@@ -1,9 +1,10 @@
 // The strict command line. Every command is one KDL line, except speech,
 // which is taken exactly as typed.
 import { readKdl } from "./kdl.ts";
-import type { KdlValue } from "./kdl.ts";
+import type { KdlNode, KdlValue } from "./kdl.ts";
 
-export const MAX_COMMAND_LENGTH = 2000;
+export const MAX_COMMAND_LENGTH = 20_000;
+export const MAX_SPEECH_LENGTH = 2000;
 
 interface VerbShape {
   /** Names of the values that follow the verb, in order. */
@@ -12,25 +13,41 @@ interface VerbShape {
   optional?: number;
   /** Takes the rest of the line without reading it as KDL. */
   speech?: true;
-  /** Accepts nth= to choose between things with the same name. */
-  nth?: true;
+  /** The one whole number it accepts by name: nth= picks among matches, to= names a version. */
+  number?: "nth" | "to";
+  /** Accepts fields in a { } block. */
+  block?: true;
   example: string;
   help: string;
 }
 
 export const VERBS = {
-  look: { args: ["thing"], optional: 1, nth: true, example: "look lantern", help: "Look around, or at one thing" },
+  look: { args: ["thing"], optional: 1, number: "nth", example: "look lantern", help: "Look around, or at one thing" },
   go: { args: ["exit"], example: "go north", help: "Leave by an exit, or enter a region from the void" },
-  take: { args: ["item"], nth: true, example: 'take "rusty lantern"', help: "Pick something up" },
-  drop: { args: ["item"], nth: true, example: "drop lantern", help: "Put something down" },
+  take: { args: ["item"], number: "nth", example: 'take "rusty lantern"', help: "Pick something up" },
+  drop: { args: ["item"], number: "nth", example: "drop lantern", help: "Put something down" },
   inventory: { args: [], example: "inventory", help: "List what you carry" },
   say: { args: ["words"], speech: true, example: "say Hello there", help: 'Speak. " is a shortcut' },
   emote: { args: ["action"], speech: true, example: "emote waves", help: "Describe what you do. : is a shortcut" },
   who: { args: [], example: "who", help: "List who is in the world" },
   void: { args: [], example: "void", help: "Return to the void from anywhere" },
-  create: { args: ["kind", "name"], example: 'create character "Robin"', help: "Make a character" },
+  home: { args: [], example: "home", help: "Go to your home" },
   characters: { args: [], example: "characters", help: "List your characters" },
   play: { args: ["character"], example: 'play "Robin"', help: "Switch to another of your characters" },
+  create: { args: ["kind", "name"], block: true, example: 'create character "Robin"', help: "Make a character, or an item, location, style or region" },
+  dig: { args: ["exit", "id"], block: true, example: "dig north old-mill", help: "Make a new location, with exits both ways" },
+  change: { args: ["thing"], block: true, example: 'change old-mill { name "The Mill" }', help: "Change fields. #null removes one" },
+  remove: { args: ["thing"], example: "remove old-mill", help: "Remove something from the draft" },
+  show: { args: ["thing"], optional: 1, example: "show lantern", help: "Show how something is written" },
+  edit: { args: ["thing"], optional: 1, example: "edit lantern", help: "Open something in the editor. edit file opens the whole region" },
+  check: { args: ["region"], optional: 1, example: "check", help: "List mistakes in this region" },
+  changes: { args: ["region"], optional: 1, example: "changes", help: "Compare the draft with what is live" },
+  publish: { args: ["region"], optional: 1, example: "publish", help: "Make the draft live" },
+  discard: { args: ["region"], optional: 1, example: "discard", help: "Throw the draft away" },
+  history: { args: ["region"], optional: 1, example: "history", help: "List published versions" },
+  undo: { args: ["region"], optional: 1, number: "to", example: "undo", help: "Go back one version, or to one you name with to=" },
+  import: { args: [], example: "import", help: "Read a file into a draft" },
+  export: { args: ["region"], optional: 1, example: "export", help: "Save this region as a file" },
   help: { args: [], example: "help", help: "Show this list" },
 } as const satisfies Record<string, VerbShape>;
 
@@ -39,7 +56,8 @@ export type Verb = keyof typeof VERBS;
 export interface Command {
   verb: Verb;
   args: string[];
-  nth?: number;
+  number?: number;
+  fields: KdlNode[];
 }
 
 const SHORTCUTS: Record<string, string> = {
@@ -69,7 +87,8 @@ function parseSpeech(line: string): Command | undefined {
 
 function speech(verb: "say" | "emote", words: string): Command {
   if (!words.trim()) throw new PlayerError(`Add some words. Try: ${VERBS[verb].example}`);
-  return { verb, args: [words.trim()] };
+  if (words.length > MAX_SPEECH_LENGTH) throw new PlayerError(`That is too long to say at once. Keep it under ${MAX_SPEECH_LENGTH} characters.`);
+  return { verb, args: [words.trim()], fields: [] };
 }
 
 function parseStrict(line: string): Command {
@@ -86,7 +105,7 @@ function parseStrict(line: string): Command {
   const verb = node.name.toLowerCase();
   if (!isVerb(verb)) throw new PlayerError(`I do not know the command "${node.name}". Type help for a list.`);
   const shape: VerbShape = VERBS[verb];
-  if (node.children.length) throw new PlayerError(`${verb} does not take a { } block. Try: ${shape.example}`);
+  if (node.children.length && !shape.block) throw new PlayerError(`${verb} does not take a { } block. Try: ${shape.example}`);
 
   const args = node.args.map(String);
   if (args.length > shape.args.length) {
@@ -97,10 +116,10 @@ function parseStrict(line: string): Command {
   if (args.length < shape.args.length - (shape.optional ?? 0)) {
     throw new PlayerError(`${verb} needs ${shape.args.map((name) => `a ${name}`.replace(/^a ([aeiou])/, "an $1")).join(" and ")}. Try: ${shape.example}`);
   }
-  const command: Command = { verb, args };
+  const command: Command = { verb, args, fields: node.children };
   for (const [name, value] of node.props) {
-    if (name !== "nth" || !shape.nth) throw new PlayerError(`${verb} does not use ${name}=. Try: ${shape.example}`);
-    command.nth = readNth(value);
+    if (name !== shape.number) throw new PlayerError(`${verb} does not use ${name}=. Try: ${shape.example}`);
+    command.number = readNumber(name, value, name === "to" ? 0 : 1);
   }
   return command;
 }
@@ -109,7 +128,7 @@ function isVerb(word: string): word is Verb {
   return Object.hasOwn(VERBS, word);
 }
 
-function readNth(value: KdlValue): number {
-  if (typeof value === "number" && Number.isInteger(value) && value > 0) return value;
-  throw new PlayerError("nth= needs a whole number, such as nth=2.");
+function readNumber(name: string, value: KdlValue, least: number): number {
+  if (typeof value === "number" && Number.isInteger(value) && value >= least) return value;
+  throw new PlayerError(`${name}= needs a whole number, such as ${name}=2.`);
 }

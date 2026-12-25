@@ -1,8 +1,8 @@
 // The solo host. It runs the world away from the page, so the page stays quick.
-import { loadContent } from "../engine/content.ts";
-import type { PackFile } from "../engine/content.ts";
+import homeTemplate from "../../packs/templates/home.md?raw";
 import { Host } from "../engine/host.ts";
 import type { FromHost, ToHost } from "../engine/host.ts";
+import type { Shipped } from "../engine/shelf.ts";
 import { openStorage, TakenOverError } from "./storage.ts";
 
 export type ToWorker = ToHost | { type: "open"; takeOver: boolean };
@@ -13,7 +13,10 @@ const YOU = "you";
 const PATIENCE_MS = 2000;
 
 const packs = import.meta.glob<string>("../../packs/*.md", { query: "?raw", import: "default", eager: true });
-const packFiles: PackFile[] = Object.entries(packs).map(([path, text]) => ({ name: path.split("/").at(-1) ?? path, text }));
+const shipped: Shipped = {
+  packs: Object.entries(packs).map(([path, text]) => ({ name: path.split("/").at(-1) ?? path, text })),
+  homeTemplate,
+};
 
 let host: Host | undefined;
 
@@ -29,8 +32,12 @@ async function handle(message: ToWorker): Promise<void> {
   switch (message.type) {
     case "command":
       return host.command(YOU, message.line);
+    case "import":
+      return host.importFile(YOU, message.name, message.text);
+    case "save edit":
+      return host.saveEdit(YOU, message.edit);
     case "backup":
-      return send({ type: "backup", text: await host.backup(new Date().toISOString()) });
+      return send({ type: "backup", text: await host.backup() });
     case "restore":
       await host.restore(message.text);
       return send({ type: "restored" });
@@ -44,8 +51,7 @@ async function openWorld(takeOver: boolean): Promise<void> {
   try {
     await navigator.locks.request(WORLD, options, async () => {
       isOwner = true;
-      const { content } = loadContent(packFiles);
-      host = await Host.open(content, await openStorage(WORLD));
+      host = await Host.open({ shipped, root: YOU }, await openStorage(WORLD));
       await host.connect(YOU, send);
       await new Promise(() => {});
     });

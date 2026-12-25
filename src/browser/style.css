@@ -98,7 +98,7 @@ header p { margin: 0; flex: 1; color: var(--quiet); }
 #backup-tools { display: flex; align-items: center; gap: 0.5rem; }
 #last-backup { color: var(--quiet); }
 
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 
 header button, form button, dialog button, select {
   padding: 0.25rem 0.75rem;
@@ -119,7 +119,8 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .typed { margin-top: 1.25rem; color: var(--quiet); font-family: ui-monospace, Consolas, monospace; font-size: 0.9375rem; }
 .action { font-style: italic; }
 .notice { padding-left: 0.75rem; border-left: 3px solid var(--link); }
-.error { color: var(--alert); }
+.error { color: var(--alert); white-space: pre-wrap; }
+.code { padding: 0.5rem 0.75rem; border-radius: 0.25rem; background: var(--panel); font: 0.875rem/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
 .art { overflow-x: auto; font: 0.875rem/1.3 ui-monospace, Consolas, monospace; }
 
 .art-description { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -148,7 +149,8 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   border: 1px solid var(--line);
   border-radius: 0.25rem;
   background: var(--page);
-  font: 1rem ui-monospace, Consolas, monospace;
+  font: 1rem/1.4 ui-monospace, Consolas, monospace;
+  resize: none;
 }
 
 /* Dialogs */
@@ -157,6 +159,23 @@ dialog { max-width: 28rem; border: 1px solid var(--line); border-radius: 0.5rem;
 dialog::backdrop { background: rgb(0 0 0 / 60%); }
 dialog h2 { margin: 0 0 0.75rem; font-size: 1.125rem; }
 dialog label { display: block; margin-bottom: 0.6rem; }
+
+#editor { width: min(52rem, calc(100vw - 1rem)); max-width: none; }
+
+#editor-text {
+  width: 100%;
+  height: 55dvh;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--page);
+  font: 0.9375rem/1.5 ui-monospace, Consolas, monospace;
+  resize: vertical;
+}
+
+#editor-status { margin: 0.5rem 0; }
+#editor-problems { margin: 0 0 0.75rem; padding-left: 1.25rem; color: var(--alert); }
+#editor-problems button { text-align: start; }
 
 /* Styles that packs can choose */
 
