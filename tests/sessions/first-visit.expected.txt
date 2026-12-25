@@ -1,0 +1,57 @@
+title: The Void
+art: A scatter of stars. In the middle are the words: you are here.
+text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
+text: Open regions: Emberfall.
+notice: You are a ghost: you can look and travel, but not touch or speak. To take part, type create character "Your Name". For everything else, type help.
+title: The Void
+art: A scatter of stars. In the middle are the words: you are here.
+text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
+text: Open regions: Emberfall.
+error: Ghosts can only watch. In the void, type create character "Your Name" to take part.
+notice: You are now Robin.
+speech: You say, “I'm here (really); "at last"”
+title: The Gatehouse
+text: Two squat towers hold up a gate that nobody has closed in years. Ivy has grown through the hinges. Over the arch someone has carved EMBERFALL, and under it, smaller, mind the step.
+text: Exits: north, void.
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+title: Old Fountain
+text: Water slides over a worn stone fish. Behind the basin, a draught comes from a low door that must lead to a cellar.
+title: Notice Board
+text: LOST: one brass key. Smells of fish. Return to the watchtower. Below it, in another hand: It is not lost. I know exactly where the river put it.
+title: Lamplighters' Row
+text: Narrow workshops lean together over the lane. Through each window you can see somebody bent over glass, and small careful fires.
+text: Exits: south, up.
+text: You see: Rusty Lantern.
+action: You take the Rusty Lantern.
+text: You are carrying: Rusty Lantern.
+error: That has too many words. Put names with spaces in quotes, such as: take "rusty lantern"
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+action: You drop the Rusty Lantern.
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+text: You see: Rusty Lantern.
+error: You see nothing called "zebra" here.
+title: The Smugglers' Cellar
+text: Low arches, wet sand, and twelve crates stacked with more care than honest people take. A lamp burns here, so somebody means to come back.
+text: Exits: up.
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+text: You see: Rusty Lantern.
+title: The Old Library
+text: The shelves go up further than the ladders do. Dust hangs in the light, and nobody has whispered in here for so long that the quiet has become a rule.
+text: Exits: east.
+text: You see: Harbour Ledger.
+title: Harbour Ledger
+text: Columns of dull cargo, until the last page: Twelve crates of lamp oil, moved by night. Behind the fountain. Ask nobody.
+error: You see nothing called "key" here.
+title: The Void
+art: A scatter of stars. In the middle are the words: you are here.
+text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
+text: Open regions: Emberfall.
+text: In the world: Robin.

@@ -1,0 +1,23 @@
+look
+say Is anyone here?
+create character "Robin"
+say I'm here (really); "at last"
+go emberfall
+n
+look fountain
+look “notice board”
+north
+take lantern
+inventory
+take rusty lantern
+south
+drop lantern
+look
+look zebra
+go cellar
+up
+west
+look ledger
+take key
+void
+who

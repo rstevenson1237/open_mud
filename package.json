@@ -1,0 +1,39 @@
+{
+  "name": "open-mud",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A browser-only text world where almost everything is content.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "server": "node src/server/main.ts",
+    "check": "node src/server/check.ts",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "@bgotink/kdl": "^0.4.2",
+    "mdast-util-from-markdown": "^2.1.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@fontsource/caveat": "^6.0.0",
+    "@fontsource/cinzel": "^6.0.0",
+    "@fontsource/im-fell-english": "^6.0.0",
+    "@playwright/test": "^1.63.0",
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "fake-indexeddb": "^6.2.9",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
