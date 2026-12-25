@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Open Mud, a text world where almost everything is content." />
+    <title>Open Mud</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <a class="skip" href="#prompt">Skip to the command line</a>
+    <header>
+      <h1>Open Mud</h1>
+      <p><span id="character">Ghost</span> in <span id="place">the void</span></p>
+      <div id="backup-tools">
+        <span id="last-backup"></span>
+        <button type="button" id="back-up">Back up</button>
+        <button type="button" id="restore">Restore</button>
+      </div>
+      <button type="button" id="open-settings">Display</button>
+    </header>
+    <main>
+      <div id="log" role="log" aria-label="Game output" tabindex="0"></div>
+      <form id="prompt-form">
+        <label for="prompt">Command</label>
+        <input id="prompt" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="2000" autofocus />
+        <button type="submit">Send</button>
+      </form>
+    </main>
+
+    <dialog id="settings-dialog" aria-labelledby="settings-title">
+      <form id="settings-form" method="dialog">
+        <h2 id="settings-title">Display</h2>
+        <label>Theme
+          <select id="theme">
+            <option value="auto">Match my device</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="colors" /> Colours</label>
+        <label><input type="checkbox" id="fonts" /> Special fonts</label>
+        <label><input type="checkbox" id="effects" /> Glow and fade</label>
+        <label><input type="checkbox" id="reader" /> Screen reader mode: no decoration, and art described in words</label>
+        <button>Done</button>
+      </form>
+    </dialog>
+
+    <dialog id="restore-dialog" aria-labelledby="restore-title">
+      <form method="dialog">
+        <h2 id="restore-title">Restore a backup</h2>
+        <p>This replaces your whole world with the one in the file. Back up first if you want to keep what you have now.</p>
+        <button type="button" id="confirm-restore">Choose a file</button>
+        <button>Cancel</button>
+      </form>
+      <input type="file" id="backup-file" accept="application/json,.json" aria-label="Backup file" hidden />
+    </dialog>
+
+    <dialog id="stopped" aria-labelledby="stopped-title">
+      <h2 id="stopped-title">The world has stopped here</h2>
+      <p id="stopped-reason"></p>
+      <button type="button" id="take-over">Use it in this tab</button>
+    </dialog>
+
+    <noscript>Open Mud needs JavaScript.</noscript>
+    <script type="module" src="/src/browser/main.ts"></script>
+  </body>
+</html>

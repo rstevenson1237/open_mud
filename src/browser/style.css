@@ -1,0 +1,189 @@
+/* Every text colour here keeps a contrast of at least 4.5 to 1. A test checks it. */
+:root {
+  color-scheme: dark;
+  --page: #14161a;
+  --panel: #1d2026;
+  --ink: #e6e1d6;
+  --quiet: #a39e92;
+  --line: #3a3e47;
+  --link: #9cc4f0;
+  --alert: #ff9b8f;
+  --red: #ff8f85;
+  --orange: #ffab5e;
+  --gold: #e8c55a;
+  --green: #8fd18a;
+  --teal: #6fd0c4;
+  --blue: #8db8ff;
+  --violet: #c3a6ff;
+  --rose: #ff9ecb;
+  --slate: #a9b6c6;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #faf7f0;
+  --panel: #f0ebe0;
+  --ink: #25221c;
+  --quiet: #625c50;
+  --line: #cfc7b6;
+  --link: #1c5596;
+  --alert: #a82417;
+  --red: #a82417;
+  --orange: #803a00;
+  --gold: #684e00;
+  --green: #1f5917;
+  --teal: #08574f;
+  --blue: #1f4fa8;
+  --violet: #6236b0;
+  --rose: #99245f;
+  --slate: #3f4e5e;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme="auto"] {
+    color-scheme: light;
+    --page: #faf7f0;
+    --panel: #f0ebe0;
+    --ink: #25221c;
+    --quiet: #625c50;
+    --line: #cfc7b6;
+    --link: #1c5596;
+    --alert: #a82417;
+    --red: #a82417;
+    --orange: #803a00;
+    --gold: #684e00;
+    --green: #1f5917;
+    --teal: #08574f;
+    --blue: #1f4fa8;
+    --violet: #6236b0;
+    --rose: #99245f;
+    --slate: #3f4e5e;
+  }
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+  color: var(--ink);
+  font: 1.0625rem/1.6 "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+}
+
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+.skip { position: absolute; left: -100vw; }
+.skip:focus { left: 0.5rem; top: 0.5rem; z-index: 1; padding: 0.5rem; background: var(--panel); color: var(--link); }
+
+/* Header */
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 0.9375rem;
+}
+
+header h1 { margin: 0; font-size: 1rem; }
+header p { margin: 0; flex: 1; color: var(--quiet); }
+#backup-tools { display: flex; align-items: center; gap: 0.5rem; }
+#last-backup { color: var(--quiet); }
+
+button, input, select { font: inherit; color: inherit; }
+
+header button, form button, dialog button, select {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--page);
+  cursor: pointer;
+}
+
+/* Output */
+
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+#log { flex: 1; overflow-y: auto; padding: 1rem max(1rem, calc(50vw - 22rem)); overflow-wrap: anywhere; }
+
+.entry { margin: 0 0 0.6rem; }
+.title { margin-top: 1rem; font-weight: 700; font-size: 1.2rem; }
+.typed { margin-top: 1.25rem; color: var(--quiet); font-family: ui-monospace, Consolas, monospace; font-size: 0.9375rem; }
+.action { font-style: italic; }
+.notice { padding-left: 0.75rem; border-left: 3px solid var(--link); }
+.error { color: var(--alert); }
+.art { overflow-x: auto; font: 0.875rem/1.3 ui-monospace, Consolas, monospace; }
+
+.art-description { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.reader .art { display: none; }
+.reader .art-description { position: static; width: auto; height: auto; clip-path: none; }
+
+.entry button { padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; font: inherit; text-align: start; }
+
+/* Prompt */
+
+#prompt-form {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem max(1rem, calc(50vw - 22rem));
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+#prompt-form label { font-size: 0.9375rem; color: var(--quiet); }
+
+#prompt {
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--page);
+  font: 1rem ui-monospace, Consolas, monospace;
+}
+
+/* Dialogs */
+
+dialog { max-width: 28rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--panel); color: var(--ink); }
+dialog::backdrop { background: rgb(0 0 0 / 60%); }
+dialog h2 { margin: 0 0 0.75rem; font-size: 1.125rem; }
+dialog label { display: block; margin-bottom: 0.6rem; }
+
+/* Styles that packs can choose */
+
+.color-red { color: var(--red); }
+.color-orange { color: var(--orange); }
+.color-gold { color: var(--gold); }
+.color-green { color: var(--green); }
+.color-teal { color: var(--teal); }
+.color-blue { color: var(--blue); }
+.color-violet { color: var(--violet); }
+.color-rose { color: var(--rose); }
+.color-slate { color: var(--slate); }
+
+.font-carved { font-family: Cinzel, serif; }
+.font-printed { font-family: "IM Fell English", serif; }
+.font-handwritten { font-family: Caveat, cursive; font-size: 1.2em; }
+.font-typed { font-family: ui-monospace, Consolas, monospace; font-size: 0.9375em; }
+
+.spacing-wide { letter-spacing: 0.12em; }
+
+.effect-glow { text-shadow: 0 0 0.6em currentColor; }
+.effect-fade { animation: fade 3s ease-in-out infinite alternate; }
+
+@keyframes fade { from { opacity: 1; } to { opacity: 0.8; } }
+@media (prefers-reduced-motion: reduce) { .effect-fade { animation: none; } }
+
+.no-colors [class*="color-"] { color: inherit; }
+.no-fonts [class*="font-"] { font-family: inherit; font-size: inherit; }
+.no-fonts [class*="spacing-"] { letter-spacing: inherit; }
+.no-effects [class*="effect-"] { text-shadow: none; animation: none; }
