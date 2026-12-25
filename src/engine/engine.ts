@@ -1,5 +1,7 @@
 // The game. It takes a command and returns changes and messages. It never
 // touches the screen, the network or the disk, so every host can run it.
+import { build, Builder } from "./builder.ts";
+import type { ClientAction, EditorSave } from "./builder.ts";
 import { parseCommand, PlayerError, VERBS } from "./command.ts";
 import type { Command, Verb } from "./command.ts";
 import { VOID } from "./content.ts";
@@ -8,12 +10,14 @@ import { plain, readMarkup } from "./markup.ts";
 import type { Part } from "./markup.ts";
 import { checkCharacterName, cleanSpeech, findNamed, fold } from "./names.ts";
 import type { Named } from "./names.ts";
-import { applyChanges, characterKey, Draft, itemKey, userKey } from "./state.ts";
-import type { Change, Character, Records } from "./state.ts";
+import { Shelf } from "./shelf.ts";
+import type { Shipped } from "./shelf.ts";
+import { applyChanges, characterKey, Draft, itemKey, packKey, userKey } from "./state.ts";
+import type { Change, Character, Records, User } from "./state.ts";
 
 const MAX_CHARACTERS = 10;
 
-export type MessageKind = "title" | "text" | "art" | "speech" | "action" | "notice" | "error";
+export type MessageKind = "title" | "text" | "art" | "speech" | "action" | "notice" | "code" | "error";
 
 export interface Message {
   to: string;
@@ -26,6 +30,16 @@ export interface Message {
 export interface Outcome {
   changes: Change[];
   messages: Message[];
+  /** Something for the user's own screen to do. */
+  action?: ClientAction;
+  /** The content from now on, when it has changed. */
+  content?: Content;
+}
+
+export interface EngineOptions {
+  shipped: Shipped;
+  /** This user is the administrator. The solo player is one. */
+  root?: string;
 }
 
 /** What the prompt can offer to complete. */
@@ -37,45 +51,63 @@ export interface Surroundings {
 }
 
 export class Engine {
-  readonly content: Content;
+  private readonly options: EngineOptions;
   private readonly records: Records;
   private readonly present = new Set<string>();
+  private liveContent: Content;
 
-  constructor(content: Content, records: Records) {
-    this.content = content;
+  constructor(options: EngineOptions, records: Records) {
+    this.options = options;
     this.records = records;
+    this.liveContent = new Shelf(new Draft(records), options.shipped).load().content;
+  }
+
+  get content(): Content {
+    return this.liveContent;
   }
 
   /** Works out what a command does. Nothing changes until `commit`. */
-  run(user: string, line: string): Outcome {
-    return this.attempt(user, (turn) => turn.obey(parseCommand(line)));
+  run(user: string, line: string, now: string): Outcome {
+    return this.attempt(user, now, (turn) => turn.obey(parseCommand(line)));
   }
 
-  connect(user: string): Outcome {
+  importFile(user: string, name: string, text: string, now: string): Outcome {
+    return this.attempt(user, now, (turn) => turn.builder().import(name, text));
+  }
+
+  saveEdit(user: string, edit: EditorSave, now: string): Outcome {
+    return this.attempt(user, now, (turn) => turn.builder().saveEdit(edit));
+  }
+
+  connect(user: string, now: string): Outcome {
     this.present.add(user);
-    return this.attempt(user, (turn) => turn.arrive());
+    return this.attempt(user, now, (turn) => turn.arrive());
   }
 
-  disconnect(user: string): Outcome {
-    const outcome = this.attempt(user, (turn) => turn.fadeAway());
+  disconnect(user: string, now: string): Outcome {
+    const outcome = this.attempt(user, now, (turn) => turn.fadeAway());
     this.present.delete(user);
     return outcome;
   }
 
   commit(outcome: Outcome): void {
     applyChanges(this.records, outcome.changes);
+    if (outcome.content) this.liveContent = outcome.content;
   }
 
   surroundings(user: string): Surroundings {
-    return new Turn(this.content, new Draft(this.records), this.present, user).surroundings();
+    return this.turn(user, "").surroundings();
   }
 
-  private attempt(user: string, act: (turn: Turn) => void): Outcome {
-    const draft = new Draft(this.records);
-    const turn = new Turn(this.content, draft, this.present, user);
+  private turn(user: string, now: string): Turn {
+    return new Turn(this.options, this.liveContent, new Draft(this.records), this.present, user, now);
+  }
+
+  private attempt(user: string, now: string, act: (turn: Turn) => void): Outcome {
+    const turn = this.turn(user, now);
     try {
       act(turn);
-      return { changes: draft.changes, messages: turn.messages };
+      return turn.outcome();
     } catch (error) {
       if (!(error instanceof PlayerError)) throw error;
       return { changes: [], messages: [{ to: user, kind: "error", parts: plain(error.message) }] };
@@ -85,37 +117,76 @@ export class Engine {
 
 /** One user's command, from start to finish. */
 class Turn {
-  readonly messages: Message[] = [];
-  private readonly content: Content;
+  private readonly messages: Message[] = [];
+  private readonly options: EngineOptions;
   private readonly draft: Draft;
+  private readonly shelf: Shelf;
   private readonly present: ReadonlySet<string>;
   private readonly user: string;
+  private readonly now: string;
+  private content: Content;
+  private isContentNew = false;
+  private action: ClientAction | undefined;
 
-  private readonly actions: Record<Verb, (command: Command) => void> = {
-    look: ({ args, nth }) => (args[0] === undefined ? this.lookAround() : this.lookAt(args[0], nth)),
+  private readonly actions: Partial<Record<Verb, (command: Command) => void>> = {
+    look: ({ args, number }) => (args[0] === undefined ? this.lookAround() : this.lookAt(args[0], number)),
     go: ({ args }) => this.go(args[0] ?? ""),
-    take: ({ args, nth }) => this.take(args[0] ?? "", nth),
-    drop: ({ args, nth }) => this.drop(args[0] ?? "", nth),
+    take: ({ args, number }) => this.take(args[0] ?? "", number),
+    drop: ({ args, number }) => this.drop(args[0] ?? "", number),
     inventory: () => this.listCarried(),
     say: ({ args }) => this.speak("speech", args[0] ?? ""),
     emote: ({ args }) => this.speak("action", args[0] ?? ""),
     who: () => this.listPresent(),
     void: () => this.returnToVoid(),
-    create: ({ args }) => this.createCharacter(args[0] ?? "", args[1] ?? ""),
+    home: () => this.goHome(),
     characters: () => this.listCharacters(),
     play: ({ args }) => this.play(args[0] ?? ""),
+    import: () => { this.action = { type: "choose file" }; },
     help: () => this.showHelp(),
   };
 
-  constructor(content: Content, draft: Draft, present: ReadonlySet<string>, user: string) {
+  constructor(options: EngineOptions, content: Content, draft: Draft, present: ReadonlySet<string>, user: string, now: string) {
+    this.options = options;
     this.content = content;
     this.draft = draft;
+    this.shelf = new Shelf(draft, options.shipped);
     this.present = present;
     this.user = user;
+    this.now = now;
   }
 
   obey(command: Command): void {
-    this.actions[command.verb](command);
+    if (command.verb === "create" && command.args[0] === "character") return this.createCharacter(command.args[1] ?? "");
+    const act = this.actions[command.verb];
+    if (act) act(command);
+    else if (!build(this.builder(), command)) throw new Error(`Nothing carries out "${command.verb}".`);
+  }
+
+  outcome(): Outcome {
+    const outcome: Outcome = { changes: this.draft.changes, messages: this.messages };
+    if (this.action) outcome.action = this.action;
+    if (this.isContentNew) outcome.content = this.content;
+    return outcome;
+  }
+
+  builder(): Builder {
+    const place = this.place();
+    return new Builder({
+      shelf: this.shelf,
+      user: this.user,
+      isRoot: this.isRoot(),
+      region: regionOf(place),
+      location: this.location()?.id,
+      savedAt: this.now,
+      tell: (text) => this.tell("notice", plain(text)),
+      tellCode: (text) => this.tell("code", plain(text)),
+      act: (action) => { this.action = action; },
+      goLive: (region) => this.goLive(region),
+    });
+  }
+
+  private isRoot(): boolean {
+    return this.user === this.options.root;
   }
 
   arrive(): void {
@@ -131,8 +202,15 @@ class Turn {
         { text: "." },
       ]);
     }
+    if (this.isRoot()) this.mentionNewerPacks();
     const self = this.character();
     if (self) this.tellOthers(this.place(), "action", `${self.name} appears.`);
+  }
+
+  private mentionNewerPacks(): void {
+    for (const id of this.shelf.outdated()) {
+      this.tell("notice", plain(`The site now ships a newer ${id} than the one you changed. Yours is still live. To see the new one, export yours, then type undo ${id} to=0.`));
+    }
   }
 
   fadeAway(): void {
@@ -143,7 +221,7 @@ class Turn {
   surroundings(): Surroundings {
     const location = this.location();
     const verbs = Object.keys(VERBS);
-    const exits = location ? this.visibleExits(location).map(({ name }) => name) : this.publicRegions().map(({ id }) => id);
+    const exits = location ? this.visibleExits(location).map(({ name }) => name) : this.openRegions().map(({ id }) => id);
     const things = [...this.itemsAt(this.place()), ...this.carried()].map(({ name }) => name);
     return {
       place: location?.name ?? this.region(VOID).name,
@@ -167,7 +245,7 @@ class Turn {
       const exits = this.visibleExits(location).map(({ name }) => ({ text: name, command: `go ${name}` }));
       this.tellList("Exits", exits, "There is no obvious way out. Type void to leave.");
     } else {
-      const regions = this.publicRegions().map(({ id, name }) => ({ text: name, command: `go ${id}` }));
+      const regions = this.openRegions().map(({ id, name }) => ({ text: name, command: `go ${id}` }));
       this.tellList("Open regions", regions, "No regions are open.");
     }
     const loose = this.itemsAt(place).filter(({ fixed }) => !fixed);
@@ -198,12 +276,41 @@ class Turn {
     if (!location) return this.enterRegion(wanted);
     const exit = location.exits.find(({ name }) => name === fold(wanted));
     if (!exit) throw new PlayerError(`There is no exit called "${wanted}" here.`);
+    const isMissing = exit.to !== VOID && !this.content.locations.has(exit.to);
+    if (isMissing || !this.mayEnter(this.region(regionOf(exit.to)))) throw new PlayerError("That way is closed.");
     this.travel(exit.to, `leaves by the ${exit.name} exit`);
   }
 
   private enterRegion(wanted: string): void {
-    const region = findNamed(wanted, this.publicRegions());
+    const unlisted = this.content.regions.get(wanted);
+    const region = unlisted && unlisted.id !== VOID && this.mayEnter(unlisted) ? unlisted : findNamed(wanted, this.openRegions());
     this.travel(region.entrance ?? VOID, `sets out for ${region.name}`);
+  }
+
+  /** Each user's home is made the first time they go there. */
+  private goHome(): void {
+    const user = this.draft.user(this.user);
+    if (!user?.home) {
+      const id = `home-${this.draft.newCode()}`;
+      this.shelf.add(id, this.user, this.options.shipped.homeTemplate.replaceAll("home-template", id));
+      this.shelf.publish(id, this.user, this.now);
+      this.updateUser({ home: id });
+      this.goLive(id);
+    }
+    const home = this.region(this.draft.user(this.user)?.home ?? VOID);
+    if (regionOf(this.place()) === home.id) throw new PlayerError("You are already home.");
+    this.travel(home.entrance ?? VOID, "heads home");
+    if (!user?.home) this.tell("notice", plain("This home is yours to build in. Try: dig north garden, then publish. Type help for more."));
+  }
+
+  private goLive(region: string): void {
+    const before = this.content;
+    this.content = this.shelf.load().content;
+    this.isContentNew = true;
+    this.shelf.retireItems(before, this.content);
+    for (const user of this.present) {
+      if (user !== this.user && regionOf(this.place(user)) === region) this.messages.push({ to: user, kind: "notice", parts: plain("The region around you has changed.") });
+    }
   }
 
   private returnToVoid(): void {
@@ -215,7 +322,7 @@ class Turn {
     const self = this.character();
     if (self) this.tellOthers(this.place(), "action", `${self.name} ${departure}.`);
     if (self) this.moveCharacter(self, to);
-    else this.draft.set(userKey(this.user), { kind: "user", ghostAt: to });
+    else this.updateUser({ ghostAt: to });
     if (self) this.tellOthers(to, "action", `${self.name} arrives.`);
     this.lookAround();
   }
@@ -229,7 +336,7 @@ class Turn {
     const existing = this.draft.characters().find(([, other]) => other.self === self.self && other.region === region);
     const id = existing?.[0] ?? `${region}:${slugOf(self.id)}@${this.draft.newCode()}`;
     this.saveCharacter(id, { ...self, region, at: to, awake: true });
-    this.draft.set(userKey(this.user), { kind: "user", character: id, ghostAt: VOID });
+    this.updateUser({ character: id });
   }
 
   // Items
@@ -273,8 +380,7 @@ class Turn {
 
   // Characters
 
-  private createCharacter(kind: string, typed: string): void {
-    if (kind !== "character") throw new PlayerError(`For now you can only create a character. Try: ${VERBS.create.example}`);
+  private createCharacter(typed: string): void {
     if (this.place() !== VOID) throw new PlayerError("New characters begin in the void. Type void to go there.");
     const name = checkCharacterName(typed);
     const all = this.draft.characters();
@@ -285,7 +391,7 @@ class Turn {
     const code = this.draft.newCode();
     const id = `${VOID}:traveller@${code}`;
     this.saveCharacter(id, { kind: "character", user: this.user, self: code, name, region: VOID, at: VOID, awake: true });
-    this.draft.set(userKey(this.user), { kind: "user", character: id, ghostAt: VOID });
+    this.updateUser({ character: id });
     this.tell("notice", plain(`You are now ${name}.`));
     this.tellOthers(VOID, "action", `${name} takes shape.`);
   }
@@ -300,7 +406,7 @@ class Turn {
     const chosen = findNamed(wanted, mine);
     if (chosen.character.self === this.character()?.self) throw new PlayerError(`You are already ${chosen.name}.`);
     this.fadeAway();
-    this.draft.set(userKey(this.user), { kind: "user", character: chosen.id, ghostAt: VOID });
+    this.updateUser({ character: chosen.id });
     this.tell("notice", plain(`You are now ${chosen.name}.`));
     this.tellOthers(this.place(), "action", `${chosen.name} appears.`);
     this.lookAround();
@@ -309,6 +415,11 @@ class Turn {
   /** The version of each of the user's characters that will act when played. */
   private myCharacters(): [string, Character][] {
     return this.draft.characters().filter(([, { user, awake }]) => user === this.user && awake);
+  }
+
+  private updateUser(change: Partial<User>): void {
+    const user = this.draft.user(this.user) ?? { kind: "user", ghostAt: VOID };
+    this.draft.set(userKey(this.user), { ...user, ...change });
   }
 
   private saveCharacter(id: string, value: Character): void {
@@ -347,8 +458,18 @@ class Turn {
     return region;
   }
 
-  private publicRegions(): Region[] {
-    return [...this.content.regions.values()].filter(({ id, visibility }) => id !== VOID && visibility === "public");
+  /** Regions listed in the void: the public ones, and any that are the user's own. */
+  private openRegions(): Region[] {
+    return [...this.content.regions.values()].filter(({ id, visibility }) => id !== VOID && (visibility === "public" || this.owns(id)));
+  }
+
+  private mayEnter({ id, visibility }: Region): boolean {
+    return visibility !== "private" || this.isRoot() || this.owns(id);
+  }
+
+  private owns(region: string): boolean {
+    const record = this.draft.get(packKey(region));
+    return record?.kind === "pack" && record.owner === this.user;
   }
 
   private visibleExits({ exits }: Location): Exit[] {
@@ -356,7 +477,8 @@ class Turn {
   }
 
   private itemsAt(place: string): Item[] {
-    return [...this.content.items.values()].filter((item) => this.whereIs(item) === place);
+    const retired = this.draft.withPrefix("retired/").flatMap(([, record]) => (record.kind === "retired" ? [record.item] : []));
+    return [...this.content.items.values(), ...retired].filter((item) => this.whereIs(item) === place);
   }
 
   private carried(): Item[] {

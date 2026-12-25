@@ -1,0 +1,41 @@
+title: The Void
+art: A scatter of stars. In the middle are the words: you are here.
+text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
+text: Open regions: Emberfall.
+notice: You are a ghost: you can look and travel, but not touch or speak. To take part, type create character "Your Name". For everything else, type help.
+notice: You are now Robin.
+title: The Hearth
+text: A bare room with a warm floor. It has the patient look of a place waiting to be told what it is.
+text: Exits: void.
+notice: This home is yours to build in. Try: dig north garden, then publish. Type help for more.
+notice: Dug north to garden, with a way south (draft of home-2). Type publish to make it live.
+notice: Created the item stone-bench (draft of home-2). Type publish to make it live.
+code: location garden { name Garden description "Nobody has described this yet." exit south to=hearth }
+code: + 22 exit north to=garden + 23 } + 24 ``` + 25 + 26 ```kdl + 27 location garden { + 28 name Garden + 29 description "Nobody has described this yet." + 30 exit south to=hearth + 31 } + 32 ``` + 33 + 34 ```kdl + 35 item stone-bench { + 36 name "Stone Bench" + 37 fixed + 38 description "Cold, but *yours*." + 39 in garden
+error: There is no exit called "north" here.
+notice: Published home-2, version 2. Type undo home-2 to go back.
+title: Garden
+text: Nobody has described this yet.
+text: Exits: south.
+title: Stone Bench
+text: Cold, but yours.
+notice: Changed stone-bench (draft of home-2). Type publish to make it live.
+notice: Changed garden (draft of home-2). The draft has a mistake: type check.
+code: line 31: The exit "north" leads to "nowhere", which does not exist.
+error: home-2 cannot be published yet. line 31: The exit "north" leads to "nowhere", which does not exist.
+notice: Changed garden (draft of home-2). Type publish to make it live.
+notice: Published home-2, version 3. Type undo home-2 to go back.
+title: The Garden
+text: Nobody has described this yet.
+text: Exits: south.
+notice: Removed stone-bench (draft of home-2). Type publish to make it live.
+notice: Published home-2, version 4. Type undo home-2 to go back.
+title: The Garden
+text: Nobody has described this yet.
+text: Exits: south.
+notice: home-2 is back to version 3. Players keep their progress.
+title: The Garden
+text: Nobody has described this yet.
+text: Exits: south.
+code: 4 2026-01-01 00:00 UTC by you live 3 2026-01-01 00:00 UTC by you 2 2026-01-01 00:00 UTC by you 1 2026-01-01 00:00 UTC by you
+notice: Saved home-2.md.

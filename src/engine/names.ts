@@ -53,7 +53,7 @@ export function checkCharacterName(typed: string): string {
   return name;
 }
 
-/** Removes control characters and marks that reverse or hide text. */
+/** Joins lines, and removes control characters and marks that reverse or hide text. */
 export function cleanSpeech(text: string): string {
-  return text.replace(/[\p{Cc}\u200B\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu, "").trim();
+  return text.replace(/\s+/g, " ").replace(/[\p{Cc}\u200B\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu, "").trim();
 }

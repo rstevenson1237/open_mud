@@ -1,7 +1,8 @@
 import type { Storage } from "../engine/host.ts";
-import { SAVE_FORMAT } from "../engine/state.ts";
 import type { Change, Records, StateRecord } from "../engine/state.ts";
 
+/** The database's own shape. What the records mean can change without it. */
+const DATABASE_LAYOUT = 1;
 const RECORDS = "records";
 const OWNER = "owner";
 const OWNER_KEY = "turn";
@@ -49,7 +50,7 @@ export async function openStorage(name: string): Promise<Storage> {
 }
 
 function openDatabase(name: string): Promise<IDBDatabase> {
-  const request = indexedDB.open(name, SAVE_FORMAT);
+  const request = indexedDB.open(name, DATABASE_LAYOUT);
   request.onupgradeneeded = () => {
     request.result.createObjectStore(RECORDS);
     request.result.createObjectStore(OWNER);

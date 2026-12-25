@@ -23,7 +23,7 @@
       <div id="log" role="log" aria-label="Game output" tabindex="0"></div>
       <form id="prompt-form">
         <label for="prompt">Command</label>
-        <input id="prompt" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="2000" autofocus />
+        <textarea id="prompt" rows="1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="20000" autofocus></textarea>
         <button type="submit">Send</button>
       </form>
     </main>
@@ -54,6 +54,27 @@
         <button>Cancel</button>
       </form>
       <input type="file" id="backup-file" accept="application/json,.json" aria-label="Backup file" hidden />
+    </dialog>
+
+    <dialog id="import-dialog" aria-labelledby="import-title">
+      <form method="dialog">
+        <h2 id="import-title">Import a file</h2>
+        <p>Choose a region's Markdown file, or a KDL file. It goes into a draft, so you can look over the changes before you publish.</p>
+        <button type="button" id="choose-import">Choose a file</button>
+        <button>Cancel</button>
+      </form>
+      <input type="file" id="import-file" accept=".md,.kdl,text/markdown,text/plain" aria-label="Content file" hidden />
+    </dialog>
+
+    <dialog id="editor" aria-labelledby="editor-title">
+      <h2 id="editor-title">Edit</h2>
+      <textarea id="editor-text" aria-labelledby="editor-title" aria-describedby="editor-status" spellcheck="false" autocapitalize="off" autocorrect="off" wrap="off"></textarea>
+      <div role="status">
+        <p id="editor-status"></p>
+        <ul id="editor-problems"></ul>
+      </div>
+      <button type="button" id="editor-save">Save to the draft</button>
+      <button type="button" id="editor-close">Close</button>
     </dialog>
 
     <dialog id="stopped" aria-labelledby="stopped-title">

@@ -45,7 +45,7 @@ export class Output {
       art.textContent = parts.map(({ text }) => text).join("");
       return [art, entry("art-description", alt ?? "")];
     }
-    const drawn = entry(kind);
+    const drawn = entry(kind, "", kind === "code" ? "pre" : "p");
     drawn.append(...parts.map((part) => this.drawPart(part)));
     return [drawn];
   }
@@ -71,8 +71,8 @@ export class Output {
   }
 }
 
-function entry(kind: string, text = ""): HTMLElement {
-  const element = document.createElement("p");
+function entry(kind: string, text = "", tag: "p" | "pre" = "p"): HTMLElement {
+  const element = document.createElement(tag);
   element.className = `entry ${kind}`;
   element.textContent = text;
   return element;

@@ -1,12 +1,12 @@
 import { readFile } from "node:fs/promises";
-import { loadContent } from "../src/engine/content.ts";
-import type { Content } from "../src/engine/content.ts";
 import { Engine } from "../src/engine/engine.ts";
-import type { Message, Outcome } from "../src/engine/engine.ts";
+import type { EngineOptions, Message, Outcome } from "../src/engine/engine.ts";
 import type { Records } from "../src/engine/state.ts";
-import { readPackFiles } from "../src/server/packs.ts";
+import { readShipped } from "../src/server/packs.ts";
 
-export const { content: shippedContent } = loadContent(await readPackFiles());
+export const shipped = await readShipped();
+
+const NOW = "2026-01-01T00:00:00.000Z";
 
 const SESSION = new URL("./sessions/", import.meta.url);
 
@@ -27,22 +27,33 @@ export class TestWorld {
   readonly records: Records;
   readonly engine: Engine;
 
-  constructor(content: Content = shippedContent, records: Records = new Map()) {
+  constructor(options: EngineOptions = { shipped }, records: Records = new Map()) {
     this.records = records;
-    this.engine = new Engine(content, records);
+    this.engine = new Engine(options, records);
   }
 
   connect(user: string): Message[] {
-    return this.settle(this.engine.connect(user));
+    return this.settle(this.engine.connect(user, NOW));
   }
 
   do(user: string, ...lines: string[]): Message[] {
-    return lines.map((line) => this.settle(this.engine.run(user, line))).at(-1) ?? [];
+    return lines.map((line) => this.settle(this.engine.run(user, line, NOW))).at(-1) ?? [];
   }
 
   /** What one user reads after the last of these commands. */
   read(user: string, ...lines: string[]): string {
     return this.do(user, ...lines).filter(({ to }) => to === user).map(transcribe).join("\n");
+  }
+
+  import(user: string, name: string, text: string): string {
+    return this.settle(this.engine.importFile(user, name, text, NOW)).map(transcribe).join("\n");
+  }
+
+  /** The file that `export` hands over. */
+  export(user: string, region: string): string {
+    const { action } = this.engine.run(user, `export ${region}`, NOW);
+    if (action?.type !== "download") throw new Error("Nothing was exported.");
+    return action.text;
   }
 
   private settle(outcome: Outcome): Message[] {

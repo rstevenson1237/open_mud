@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { loadContent } from "../src/engine/content.ts";
+import type { EngineOptions } from "../src/engine/engine.ts";
 import { TestWorld } from "./helpers.ts";
 
 function worldWith(name: string): TestWorld {
@@ -112,14 +112,13 @@ item coin { name "Coin"; description "C"; in a }
 ${extra}
 \`\`\``;
     const voidPack = '```kdl\npack void version="1" format=1\nregion void { name "Void"; description "V" }\n```';
-    const load = (extra: string) => loadContent([{ name: "void.md", text: voidPack }, { name: "p.md", text: pack(extra) }]);
-    const before = load('location b { name "B"; description "B" }');
-    expect(before.problems).toEqual([]);
-
-    const world = new TestWorld(before.content);
+    const load = (extra: string): EngineOptions => ({
+      shipped: { packs: [{ name: "void.md", text: voidPack }, { name: "p.md", text: pack(extra) }], homeTemplate: "" },
+    });
+    const world = new TestWorld(load('location b { name "B"; description "B" }'));
     world.connect("ann");
     world.do("ann", 'create character "Ann"', "go p", "take coin", "go b", "drop coin");
-    const updated = new TestWorld(load("").content, world.records);
+    const updated = new TestWorld(load(""), world.records);
     updated.connect("ann");
     const seen = updated.read("ann", "look");
     expect(seen).toContain("title: A");
@@ -130,6 +129,6 @@ ${extra}
 test("a command does nothing until it is committed", () => {
   const world = worldWith("Ann");
   const before = JSON.stringify([...world.records]);
-  world.engine.run("ann", "go emberfall");
+  world.engine.run("ann", "go emberfall", "");
   expect(JSON.stringify([...world.records])).toBe(before);
 });
