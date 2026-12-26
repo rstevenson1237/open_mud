@@ -8,6 +8,8 @@ A mirror in Emberfall's library leads to the observation deck and back. Lamps
 become glow rods here. Wax and cotton are refused, because the air is rich and
 fire is the one thing a station fears.
 
+One of the lifts on the concourse also stops at a hotel in Rainmarket.
+
 The beacon is failing, and needs a flux regulator. There are three ways to get
 one: win it from Captain Sable in a fight, a debate or a battle of wits; build
 one from two circuit boards in the workshop; or find the spare that somebody hid
@@ -15,7 +17,7 @@ in the maintenance shaft. The beacon burns through its regulator at midnight, so
 the story can be played again.
 
 ```kdl
-pack candle-station version="0.1.0" format=1 {
+pack candle-station version="0.2.0" format=1 {
   uses space-opera
 }
 
@@ -83,13 +85,25 @@ location docking-ring {
 location concourse {
   name "The Concourse"
   description """
-    Shops for four thousand people, shuttered for forty. One noodle counter is still open and smells wonderful. An old [status board](cmd:"look board") flickers above the lifts.
+    Shops for four thousand people, shuttered for forty. One noodle counter is still open and smells wonderful. An old [status board](cmd:"look board") flickers above the [lifts](cmd:"look lifts").
     """
   exit out to=docking-ring
   exit up to=observation-deck
   exit fore to=bridge
   exit aft to=workshop
   exit port to=medbay
+  exit lift to=rainmarket:thirteenth-floor
+}
+
+item station-lifts {
+  name "Lifts"
+  alias lift elevator
+  tags metal
+  fixed
+  description """
+    Two of them work. The third has a brass cage that does not match, and a smell of rain. Its only button says [13]{.hull}. To step in, [go lift](cmd:"go lift").
+    """
+  in concourse
 }
 
 item status-board {
@@ -431,6 +445,14 @@ scene mirror-talk {
   topic "the mirror"
   do {
     say "It was here before the station. We built the deck round it. Things change when they come through: a lantern went past me once, and by the time I looked again it was a glow rod."
+  }
+}
+
+scene lift-talk {
+  with ollo
+  topic "the odd lift"
+  do {
+    say "It goes to a floor that we have not got. I went once. It was raining, and I had only packed for vacuum."
   }
 }
 

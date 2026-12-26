@@ -1,0 +1,83 @@
+time 18
+time stop
+dice 30
+create character "Robin"
+stats mental.finesse=70 physical.power=10
+go rainmarket
+read the newspaper
+go up
+go penthouse
+go down, then out
+go west
+talk to Mabel
+ask her about Augie Lamb
+go out and then east
+look at the till
+search the shop
+wait "6s"
+use the camera
+read the ticket
+go back
+look at the drain
+go in, then west
+go upstairs
+ask Ink about Voss
+develop the film
+craft photograph
+wait "6s"
+look at the photograph
+go down, then down
+ask Dolores about Tuesday
+2
+go up, then north
+ask Crane about who did it
+3
+give Crane the ticket
+give the photograph to Crane
+give him the statement
+ask Crane about who did it
+1
+ask Crane about who did it
+3
+talk to Voss
+inventory
+stats
+go south, in and up
+take the lift
+inventory
+go up
+step through the mirror
+go east, then east
+look at the barge
+board the barge
+inventory
+go north
+talk to the raven
+go north
+look at the clock
+go up
+stats
+go west
+look at the sampler
+go east and down
+go west
+talk to Mrs Thorne
+ask her about the crypt
+take the wine
+go east, then north
+take the nightshade
+make a sleeping draught
+wait "6s"
+go south, south and east
+go down
+give the sleeping draught to the sexton
+go down
+look at the tomb
+say Elspeth
+go up, west and south
+talk to the girl
+go north, north and west
+ask Mrs Thorne about a keepsake
+time 12
+go barge
+void
