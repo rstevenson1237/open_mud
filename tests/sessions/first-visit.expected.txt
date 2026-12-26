@@ -30,7 +30,7 @@ text: You see: Rusty Lantern, Bundle of Wicks.
 text: Also here: Tobin.
 action: You take the Rusty Lantern.
 text: You are carrying: Rusty Lantern.
-error: That has too many words. Put names with spaces in quotes, such as: take "rusty lantern"
+error: You already have that.
 title: Market Square
 text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
 text: Exits: south, north, east, west.

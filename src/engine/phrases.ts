@@ -1,0 +1,172 @@
+// What people say for each command in plain English. Every verb must have an
+// entry here, so a new command cannot be forgotten.
+//
+// (a|b c|) is a choice, and an empty choice means that the words can be left
+// out. {name} is a slot: one of the verb's own values, or
+//   {_}      any words, which are ignored
+//   {place}  the place where the player is
+//   {whole}  everything that was typed, taking up no words of its own
+import type { Verb } from "./command.ts";
+
+const SHOW = "(show|show me|list|see|view|check|look at|display) (my|the|all my|)";
+
+export const PHRASES: Record<Verb, string[]> = {
+  look: [
+    "look (around|about|round|)( here|)",
+    "(take|have) a (good|quick|) look (around|about|round|)",
+    "where (am i|are we)",
+    "who else is here",
+    "(what is|what's|whats|what does) this place (look like|)",
+    "(what|who) (can|do) i see (here|)",
+    "(what is|what's|whats|who is|who's|whos) (here|around|around here|around me)",
+    "where can i go (from here|)",
+    "(what are|show|show me|list) the exits",
+    "describe {place}",
+    "(look|look at|see|peek at|peek in|peek inside|look in|look inside|look into|look closely at|examine|x|inspect|study|read|check|check out|view|observe|describe|watch) {thing}",
+    "(take|have) a (good|quick|closer|) look (at|in|inside) {thing}",
+    "(what is|what's|whats|who is|who's|whos) (in|inside|on|written on|) {thing}",
+    "show me {thing}",
+    "see what is (in|inside|on) {thing}",
+    "what does {thing} (say|look like)",
+    "tell me about {thing}",
+  ],
+  go: [
+    "{exit}",
+    "(go|walk|run|head|travel|move|climb|step|march|wander|hurry|sneak|jump|return|follow|proceed|continue|keep going|keep walking|start|take me|bring me) (back|) (to|through|into|in|toward|towards|by|out|down to|over to|up to|) {exit}",
+    "(enter|visit) {exit}",
+    "(leave|exit) (by|through|via|to|) {exit}",
+    "(use|take) {exit}",
+    "(leave|exit|go out|get out|get out of|get away|run away|flee|escape) ({place}|)",
+  ],
+  take: [
+    "(take|get|grab|collect|gather|lift|pick up|steal|fetch|bring|snatch|pocket) {item}",
+    "pick {item} up",
+    "(put|place|stow) {item} in my (bag|pocket|pockets|pack|inventory)",
+  ],
+  drop: [
+    "(drop|put down|set down|lay down|leave|leave behind|discard|throw away|throw down|get rid of|let go of) {item}",
+    "(put|set|lay|place) {item} (down|on the ground|on the floor)",
+    "leave {item} behind",
+    "(drop|put|put down|leave|place|set) {item} (by|near|beside|next to) {_}",
+  ],
+  give: [
+    "(give|hand|hand over|offer|pass|return) {item} to {to}",
+    "(give|hand|pass) {item} (over|back) to {to}",
+    "(give|hand|offer|pass) {to} {item}",
+    "let {to} have {item}",
+  ],
+  use: [
+    "(use|activate|open|close|shut|light|light up|extinguish|blow out|put out|unlock|push|pull|press|turn|turn on|turn off|switch on|switch off|ring|touch|put on|wear|eat|drink|drink from) {item}",
+    "(turn|switch|put) {item} (on|off|out)",
+    "(use|try|put|place|insert|stick|throw|drop) {item} (on|onto|in|into|inside|with) {on}",
+    "(open|unlock|lock) {on} (with|using) {item}",
+    "use {item} to (open|unlock|lock|light|fix|cut|break) {on}",
+  ],
+  inventory: [
+    "(show|show me|check|list|open|see|view|look in|look at) (my|the|) (inventory|pockets|bag|items|things|stuff|belongings)",
+    "what (items|things|) (am i carrying|am i holding|do i have|have i got)",
+    "(show me|see|list) what (i'm carrying|i am carrying|i have|i've got)",
+    "(what is|what's|whats) in my (inventory|pockets|bag)",
+    "(my|) (inventory|pockets|bag|belongings)",
+  ],
+  say: [
+    "(say|shout|yell|scream|call out|announce|exclaim) {words}",
+    "(hello|hi|hey|greetings|good morning|good evening|good day|goodbye|bye|farewell|thanks|thank you) ({_}|) {whole}",
+  ],
+  emote: ["{action}"],
+  attack: [
+    "(attack|fight|fight with|fight against|hit|strike|punch|kick|slap|wrestle|stab|kill|slay|murder|hurt|harm|wound|beat|beat up|charge at|swing at) {character} (in the {_}|)",
+    "(attack|fight|hit|strike|stab) {character} (with|using) {with}",
+    "(start|pick) a fight with {character}",
+    "challenge {character} to (a fight|fight|a duel)",
+    "throw a punch at {character}",
+    "(attack|fight|hit|strike) (back|)",
+    "keep (fighting|attacking|hitting) ({character}|)",
+  ],
+  argue: [
+    "(argue|debate|reason|plead|bargain|negotiate) with {character} (about {_}|)",
+    "(persuade|convince|sway|charm|intimidate|insult|threaten) {character} ((to|that) {_}|)",
+    "(start|pick) an argument with {character}",
+    "talk {character} into {_}",
+    "talk (some|) sense into {character}",
+    "(argue|keep arguing) (back|)",
+    "challenge {character} to (an argument|a debate)",
+  ],
+  outwit: [
+    "(outwit|outsmart|trick|fool|riddle|match wits with|play riddles with) {character}",
+    "challenge {character} to (a|) (contest of wits|battle of wits|riddle|riddle contest)",
+  ],
+  defend: ["(defend|guard|protect) (myself|)", "(block|dodge|parry|duck)", "(put up|raise) my guard"],
+  concede: ["(concede|surrender|yield|give up|give in|admit defeat)", "stop (fighting|arguing|the fight|the argument)"],
+  accept: ["(accept|agree to) (the|their|his|her|that|) (challenge|fight|offer|argument|contest)", "accept"],
+  search: [
+    "search ({_}|)",
+    "look around for {_}",
+    "is there (anything|something) (hidden|interesting) (here|)",
+    "(look|hunt|feel|check) (for|under|behind|beneath|underneath) {_}",
+    "(explore|investigate) ({_}|)",
+  ],
+  recipes: ["what can i (make|craft|build) (here|)", `${SHOW} recipes`, "(what|which) recipes (are there|do i know|do i have)"],
+  craft: ["(craft|make|build|forge|assemble) (me|myself|) {recipe}", "use {_} to (craft|make|build|forge|assemble) {recipe}"],
+  stats: [
+    `${SHOW} (stats|skills|health|abilities|status)`,
+    "how am i (doing|feeling|)",
+    "how (hurt|healthy|strong|clever|smart|good) am i",
+    "am i (hurt|injured|healthy|dying|ok|okay|all right)",
+    "look at (me|myself)",
+    "what (are my|is my) (stats|skills|health|abilities)",
+    "my (stats|skills|health|abilities)",
+  ],
+  map: [`${SHOW} map`, "where have i been"],
+  routine: [`${SHOW} routines`, "my routines"],
+  talk: ["(talk|speak|chat) (to|with) {character}", "(greet|approach) {character}", "(start|have) a (conversation|chat|word) with {character}"],
+  ask: [
+    "(talk|speak|chat) (to|with) {character} about {about}",
+    "(ask|question|tell) {character} (about|for|) {about}",
+    "{character} , (tell me|do you know|what do you know) about {about}",
+    "{character} , {about}",
+    "what does {character} (know|think|say) about {about}",
+  ],
+  choose: ["(choose|pick|select|option|number|choice|say|) {number}"],
+  time: ["what time is it", "(what is|what's|whats|tell me|check) the time", "is it (day|night|morning|evening|dark|light|late|early) (yet|)"],
+  wait: ["wait (for|) {length}"],
+  dice: [],
+  who: ["is (anyone|anybody) (else|) (here|online|around|playing)",
+    "who (else|) is (online|playing|in the world|connected)", "(who's|whos) (online|playing|connected)"],
+  void: ["(go|return|travel|escape|leave|take me) (back|) (to|into|for) the void", "enter the void", "leave (town|this region|the region|this world)"],
+  home: ["(go|return|head|walk|travel|run|take me|bring me) (back|) home", "(go|return|take me) (back|) to my (home|house)"],
+  characters: [`${SHOW} characters`, "(what|which) characters do i have", "who am i"],
+  play: ["(play as|switch to|change to|become) {character}"],
+  create: ["(create|make) (me|) (a|) (new|) character (called|named|) {name}", "my name is {name}", "(call me|name me|be called|be named) {name}"],
+  dig: [],
+  change: [],
+  remove: ["(remove|delete|destroy|erase|get rid of) {content}"],
+  show: ["show (me|) how {content} is (written|made)", "show (me|) the (code|source) (of|for) {content}"],
+  edit: ["(edit|modify) {content}"],
+  check: ["check (this region|my work|) for (mistakes|errors|problems)", "are there any (mistakes|errors|problems)"],
+  trace: ["(show|show me|list) (the|) triggers", "which triggers ran"],
+  changes: [`${SHOW} changes`, "what (have i|has|did i) (changed|change)"],
+  publish: ["publish (it|this|that|everything|my changes|the changes|my region|this region|the draft)", "make (it|this|my changes|the changes) live"],
+  discard: ["(discard|throw away|abandon|scrap) (all|) (my|the|these) (changes|draft)"],
+  history: [`${SHOW} (history|versions)`],
+  undo: ["undo (it|that|this|my last change|the last change|my changes|everything)", "(take that back|go back a version|revert)"],
+  import: ["(import|upload|load) a (file|region|pack)"],
+  export: ["(export|download) (this|my|the) (region|file|pack|home)"],
+  help: [
+    "help me",
+    "(i need|show me the|list the|show the|what are the) (help|commands)",
+    "what (do|can|should) i (do|type) (now|next|here|)",
+    "(i'm|im|i am) (stuck|lost|confused|new|new here)",
+    "how do i (play|start|begin)",
+    "where (do|should|can) i (go|start|begin) (now|next|)",
+    "what now",
+    "what are my options",
+    "how does (this|this game|the game) work",
+    "i (don't|dont|do not) (understand|get it|know what to do)",
+  ],
+};
+
+/** Things people do for show, which become an emote. */
+export const GESTURES = new Set([
+  "wave", "smile", "bow", "nod", "laugh", "shrug", "sigh", "dance", "clap", "frown", "grin", "kneel", "sit", "wink", "yawn", "cheer", "giggle", "blush", "curtsy", "salute", "applaud", "stretch", "whistle", "hum", "shiver", "cry", "scowl", "hug", "kiss", "sing", "jump", "hop", "cough", "sneeze", "gasp", "groan", "rest", "stare", "beckon", "point", "chuckle", "whimper", "pray",
+]);

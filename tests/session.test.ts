@@ -8,8 +8,8 @@ import { expectedPath, readSession, shipped, TestWorld, transcribe } from "./hel
 let server: TestServer | undefined;
 afterEach(() => server?.close());
 
-// Both begin by stopping the world's clock, which takes an administrator.
-describe.each(["first-visit", "living", "contests"])("the %s session", (name) => {
+// All begin by stopping the world's clock, which takes an administrator.
+describe.each(["first-visit", "living", "contests", "english"])("the %s session", (name) => {
   test("gives its recorded output in the engine alone", async () => {
     const world = new TestWorld({ shipped, root: "you" });
     const messages = [world.connect("you"), ...(await readSession(name)).map((line) => world.do("you", line))].flat();

@@ -1,6 +1,6 @@
 // The strict command line. Every command is one KDL line, except speech,
 // which is taken exactly as typed.
-import { readKdl } from "./kdl.ts";
+import { readKdl, writeKdl } from "./kdl.ts";
 import type { KdlNode, KdlValue } from "./kdl.ts";
 
 export const MAX_COMMAND_LENGTH = 20_000;
@@ -96,6 +96,9 @@ const SHORTCUTS: Record<string, string> = {
 /** Something the player can put right. Its message is shown to them. */
 export class PlayerError extends Error {}
 
+/** A name that fits nothing here. Plain English may still make sense of it. */
+export class NotFoundError extends PlayerError {}
+
 export function parseCommand(line: string): Command {
   if (line.length > MAX_COMMAND_LENGTH) {
     throw new PlayerError(`That line is too long. Keep it under ${MAX_COMMAND_LENGTH} characters.`);
@@ -158,6 +161,15 @@ function parseStrict(line: string): Command {
   }
   if (shape.text && !shape.text.optional && !command.text) throw new PlayerError(`${verb} needs ${shape.text.name}=. Try: ${shape.example}`);
   return command;
+}
+
+/** The line that a player could have typed for this command. */
+export function writeCommand({ verb, args, text }: Command): string {
+  const shape: VerbShape = VERBS[verb];
+  if (shape.speech) return `${verb} ${args[0] ?? ""}`;
+  const props = new Map<string, KdlValue>(shape.text && text !== undefined ? [[shape.text.name, text]] : []);
+  const values = args.map((value) => (/^\d{1,9}$/.test(value) ? Number(value) : value));
+  return writeKdl({ name: verb, args: values, props, children: [], line: 1, start: 0, end: 0 });
 }
 
 function isVerb(word: string): word is Verb {
