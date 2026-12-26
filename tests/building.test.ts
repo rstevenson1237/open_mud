@@ -164,6 +164,17 @@ describe("the editor", () => {
   });
 });
 
+test("a world saved by stage 2 still opens, with its homes and changed regions", async () => {
+  const records = readBackup(await readFile(new URL("./sessions/stage-2-backup.json", import.meta.url), "utf8"));
+  const old = new TestWorld({ shipped, root: "you" }, records);
+  expect(old.connect("you").map(transcribe).join("\n")).toContain("newer emberfall");
+  expect(old.read("you", "inventory")).toContain("Rusty Lantern");
+  expect(old.read("you", "look")).toContain("Lamplighters' Row");
+  expect(old.read("you", "home", "north")).toContain("Garden");
+  old.do("you", "undo emberfall to=0", "time 9", "void", "go emberfall");
+  expect(old.read("you", "north")).toContain("Also here: Old Marta");
+});
+
 test("a world saved by stage 1 still opens", async () => {
   const records = readBackup(await readFile(new URL("./sessions/stage-1-backup.json", import.meta.url), "utf8"));
   const old = new TestWorld({ shipped, root: "you" }, records);

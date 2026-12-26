@@ -2,6 +2,7 @@ import type { AddressInfo } from "node:net";
 import { WebSocketServer } from "ws";
 import type { WebSocket } from "ws";
 import type { EditorSave } from "../engine/builder.ts";
+import type { EngineOptions } from "../engine/engine.ts";
 import { Host } from "../engine/host.ts";
 import type { FromHost, Storage, ToHost } from "../engine/host.ts";
 import { readShipped } from "./packs.ts";
@@ -13,8 +14,10 @@ export interface TestServer {
   close(): Promise<void>;
 }
 
-export async function startTestServer(port: number): Promise<TestServer> {
-  const host = await Host.open({ shipped: await readShipped() }, memoryStorage());
+/** `root` names the guest who is the administrator, such as guest-1. Without it, nobody is. */
+export async function startTestServer(port: number, { root }: Pick<EngineOptions, "root"> = {}): Promise<TestServer> {
+  const shipped = await readShipped();
+  const host = await Host.open(root === undefined ? { shipped } : { shipped, root }, memoryStorage(), console.error);
   const server = new WebSocketServer({ host: "127.0.0.1", port, maxPayload: MAX_MESSAGE_BYTES });
   await new Promise<void>((resolve, reject) => server.once("listening", resolve).once("error", reject));
 
@@ -23,6 +26,7 @@ export async function startTestServer(port: number): Promise<TestServer> {
   return {
     port: (server.address() as AddressInfo).port,
     close: () => new Promise((resolve) => {
+      host.close();
       for (const socket of server.clients) socket.terminate();
       server.close(() => resolve());
     }),

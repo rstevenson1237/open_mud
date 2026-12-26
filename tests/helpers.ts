@@ -6,7 +6,7 @@ import { readShipped } from "../src/server/packs.ts";
 
 export const shipped = await readShipped();
 
-const NOW = "2026-01-01T00:00:00.000Z";
+const START = Date.parse("2026-01-01T00:00:00.000Z");
 
 const SESSION = new URL("./sessions/", import.meta.url);
 
@@ -26,6 +26,7 @@ export function transcribe({ kind, parts, alt }: Omit<Message, "to">): string {
 export class TestWorld {
   readonly records: Records;
   readonly engine: Engine;
+  private elapsed = 0;
 
   constructor(options: EngineOptions = { shipped }, records: Records = new Map()) {
     this.records = records;
@@ -33,11 +34,17 @@ export class TestWorld {
   }
 
   connect(user: string): Message[] {
-    return this.settle(this.engine.connect(user, NOW));
+    return this.settle(this.engine.connect(user, this.now));
   }
 
   do(user: string, ...lines: string[]): Message[] {
-    return lines.map((line) => this.settle(this.engine.run(user, line, NOW))).at(-1) ?? [];
+    return lines.map((line) => this.settle(this.engine.run(user, line, this.now))).at(-1) ?? [];
+  }
+
+  /** Lets real time go by, as a host would. */
+  pass(seconds: number): Message[] {
+    this.elapsed += seconds * 1000;
+    return this.settle(this.engine.passTime(this.now));
   }
 
   /** What one user reads after the last of these commands. */
@@ -46,14 +53,18 @@ export class TestWorld {
   }
 
   import(user: string, name: string, text: string): string {
-    return this.settle(this.engine.importFile(user, name, text, NOW)).map(transcribe).join("\n");
+    return this.settle(this.engine.importFile(user, name, text, this.now)).map(transcribe).join("\n");
   }
 
   /** The file that `export` hands over. */
   export(user: string, region: string): string {
-    const { action } = this.engine.run(user, `export ${region}`, NOW);
+    const { action } = this.engine.run(user, `export ${region}`, this.now);
     if (action?.type !== "download") throw new Error("Nothing was exported.");
     return action.text;
+  }
+
+  get now(): string {
+    return new Date(START + this.elapsed).toISOString();
   }
 
   private settle(outcome: Outcome): Message[] {

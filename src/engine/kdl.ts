@@ -53,7 +53,9 @@ function toProblem(error: InvalidKdlError): KdlProblem {
   const position = / at (\d+):\d+$/.exec(error.message);
   const line = position ? Number(position[1]) : (error.start?.line ?? 1);
   const message = error.message.replace(/ at (\d+:\d+|end of input)$/, "");
-  return { line, message: message.includes("EOF inside string") ? "Some text on or above this line is missing its closing quote." : message };
+  if (message.includes("EOF inside string")) return { line, message: "Some text on or above this line is missing its closing quote." };
+  if (message === "Invalid node children") return { line, message: "Something here is not readable. Start a new line, or add ; after each }, such as before else." };
+  return { line, message };
 }
 
 /** Writes a node in the house style: two spaces of indent, one field to a line. */

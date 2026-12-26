@@ -2,20 +2,28 @@
 // touches the screen, the network or the disk, so every host can run it.
 import { build, Builder } from "./builder.ts";
 import type { ClientAction, EditorSave } from "./builder.ts";
+import { hourOf, nextStartOf, partOfDay, readDuration, WORLD_HOUR, worldTime } from "./clock.ts";
 import { parseCommand, PlayerError, VERBS } from "./command.ts";
 import type { Command, Verb } from "./command.ts";
 import { VOID } from "./content.ts";
-import type { Art, Content, Exit, Item, Location, Region } from "./content.ts";
+import type { Art, Content, Exit, Item, Location, Region, Resident } from "./content.ts";
 import { plain, readMarkup } from "./markup.ts";
 import type { Part } from "./markup.ts";
 import { checkCharacterName, cleanSpeech, findNamed, fold } from "./names.ts";
 import type { Named } from "./names.ts";
+import { SLUG } from "./fields.ts";
+import { FAILURE_LIMIT, Reactions, says } from "./reactions.ts";
+import type { Happening } from "./reactions.ts";
 import { Shelf } from "./shelf.ts";
 import type { Shipped } from "./shelf.ts";
-import { applyChanges, characterKey, Draft, itemKey, packKey, userKey } from "./state.ts";
-import type { Change, Character, Records, User } from "./state.ts";
+import { applyChanges, characterKey, CLOCK_KEY, Draft, itemKey, packKey, troubleKey, userKey } from "./state.ts";
+import type { Change, Character, Clock, Records, User } from "./state.ts";
+import { timersIn } from "./timers.ts";
+import { regionOf, Whereabouts } from "./whereabouts.ts";
 
 const MAX_CHARACTERS = 10;
+/** How much `trace` can look back on in each region. */
+const TRACE_LINES = 40;
 
 export type MessageKind = "title" | "text" | "art" | "speech" | "action" | "notice" | "code" | "error";
 
@@ -34,12 +42,21 @@ export interface Outcome {
   action?: ClientAction;
   /** The content from now on, when it has changed. */
   content?: Content;
+  /** What triggers did, for `trace`. */
+  notes: Note[];
+}
+
+interface Note {
+  region: string;
+  text: string;
 }
 
 export interface EngineOptions {
   shipped: Shipped;
   /** This user is the administrator. The solo player is one. */
   root?: string;
+  /** Decides what happens by chance. Tests can replace it. */
+  random?: () => number;
 }
 
 /** What the prompt can offer to complete. */
@@ -54,6 +71,8 @@ export class Engine {
   private readonly options: EngineOptions;
   private readonly records: Records;
   private readonly present = new Set<string>();
+  /** Recent notes for each region. They are not saved. */
+  private readonly traces = new Map<string, string[]>();
   private liveContent: Content;
 
   constructor(options: EngineOptions, records: Records) {
@@ -90,9 +109,28 @@ export class Engine {
     return outcome;
   }
 
+  /** Does whatever is due by now in the regions that somebody is in. */
+  passTime(now: string): Outcome {
+    return this.attempt("", now, (turn) => turn.passTime());
+  }
+
+  /** Milliseconds until something is due, or undefined if nothing is. */
+  untilNextDue(now: string): number | undefined {
+    const draft = new Draft(this.records);
+    if (draft.clock()?.stoppedAt !== undefined) return undefined;
+    const time = worldTime(draft.clock(), now);
+    const where = new Whereabouts(() => this.liveContent, draft, this.present);
+    const awake = new Set([...this.present].map((user) => regionOf(where.placeOf(user))));
+    const due = [...awake].flatMap((region) => timersIn(region, this.liveContent, draft, time)[0]?.at ?? []);
+    return due.length ? Math.max(0, Math.min(...due) - time) : undefined;
+  }
+
   commit(outcome: Outcome): void {
     applyChanges(this.records, outcome.changes);
     if (outcome.content) this.liveContent = outcome.content;
+    for (const { region, text } of outcome.notes) {
+      this.traces.set(region, [...(this.traces.get(region) ?? []), text].slice(-TRACE_LINES));
+    }
   }
 
   surroundings(user: string): Surroundings {
@@ -100,7 +138,7 @@ export class Engine {
   }
 
   private turn(user: string, now: string): Turn {
-    return new Turn(this.options, this.liveContent, new Draft(this.records), this.present, user, now);
+    return new Turn(this.options, this.liveContent, new Draft(this.records), this.present, this.traces, user, now);
   }
 
   private attempt(user: string, now: string, act: (turn: Turn) => void): Outcome {
@@ -110,7 +148,7 @@ export class Engine {
       return turn.outcome();
     } catch (error) {
       if (!(error instanceof PlayerError)) throw error;
-      return { changes: [], messages: [{ to: user, kind: "error", parts: plain(error.message) }] };
+      return { changes: [], notes: [], messages: [{ to: user, kind: "error", parts: plain(error.message) }] };
     }
   }
 }
@@ -122,14 +160,19 @@ class Turn {
   private readonly draft: Draft;
   private readonly shelf: Shelf;
   private readonly present: ReadonlySet<string>;
-  private readonly user: string;
+  private readonly traces: ReadonlyMap<string, string[]>;
+  private readonly where: Whereabouts;
+  private readonly reactions: Reactions;
+  private readonly notes: Note[] = [];
+  /** Changes only while a trigger moves somebody else. */
+  private user: string;
   private readonly now: string;
   private content: Content;
   private isContentNew = false;
   private action: ClientAction | undefined;
 
   private readonly actions: Partial<Record<Verb, (command: Command) => void>> = {
-    look: ({ args, number }) => (args[0] === undefined ? this.lookAround() : this.lookAt(args[0], number)),
+    look: ({ args, number }) => (args[0] === undefined ? this.lookAgain() : this.lookAt(args[0], number)),
     go: ({ args }) => this.go(args[0] ?? ""),
     take: ({ args, number }) => this.take(args[0] ?? "", number),
     drop: ({ args, number }) => this.drop(args[0] ?? "", number),
@@ -137,6 +180,14 @@ class Turn {
     say: ({ args }) => this.speak("speech", args[0] ?? ""),
     emote: ({ args }) => this.speak("action", args[0] ?? ""),
     who: () => this.listPresent(),
+    give: ({ args, text }) => this.give(args[0] ?? "", text ?? ""),
+    use: ({ args, text }) => this.use(args[0] ?? "", text),
+    talk: ({ args }) => this.talk(args[0] ?? ""),
+    ask: ({ args, text }) => this.ask(args[0] ?? "", text ?? ""),
+    choose: ({ args }) => this.choose(args[0] ?? ""),
+    time: ({ args }) => this.time(args[0]),
+    wait: ({ args }) => this.wait(args[0] ?? ""),
+    trace: ({ args }) => this.trace(args[0]),
     void: () => this.returnToVoid(),
     home: () => this.goHome(),
     characters: () => this.listCharacters(),
@@ -145,25 +196,56 @@ class Turn {
     help: () => this.showHelp(),
   };
 
-  constructor(options: EngineOptions, content: Content, draft: Draft, present: ReadonlySet<string>, user: string, now: string) {
+  constructor(options: EngineOptions, content: Content, draft: Draft, present: ReadonlySet<string>, traces: ReadonlyMap<string, string[]>, user: string, now: string) {
     this.options = options;
     this.content = content;
     this.draft = draft;
     this.shelf = new Shelf(draft, options.shipped);
     this.present = present;
+    this.traces = traces;
     this.user = user;
     this.now = now;
+    this.where = new Whereabouts(() => this.content, draft, present);
+    const worldNow = (): number => worldTime(draft.clock(), now);
+    this.reactions = new Reactions({
+      content: () => this.content,
+      draft,
+      where: this.where,
+      get now() { return worldNow(); },
+      random: options.random ?? Math.random,
+      tell: (users, kind, parts) => { for (const to of users) this.messages.push({ to, kind, parts }); },
+      mark: () => {
+        const undo = draft.mark();
+        const { length } = this.messages;
+        return () => {
+          undo();
+          this.messages.length = length;
+        };
+      },
+      travel: (traveller, to) => this.as(traveller, () => this.travel(to, "is gone")),
+      note: (region, text) => { this.notes.push({ region, text }); },
+      tellAuthors: (region, text) => {
+        for (const to of present) if (this.isAuthor(to, region)) this.messages.push({ to, kind: "notice", parts: plain(text) });
+      },
+    });
   }
 
   obey(command: Command): void {
-    if (command.verb === "create" && command.args[0] === "character") return this.createCharacter(command.args[1] ?? "");
+    if (command.verb === "create" && command.args[0] === "character" && !this.isBuildingCharacter(command)) return this.createCharacter(command.args[1] ?? "");
     const act = this.actions[command.verb];
     if (act) act(command);
     else if (!build(this.builder(), command)) throw new Error(`Nothing carries out "${command.verb}".`);
   }
 
+  /** The same words make a player's character in the void, and one of the world's own elsewhere. */
+  private isBuildingCharacter({ args, fields }: Command): boolean {
+    if (fields.length) return true;
+    const place = this.place();
+    return place !== VOID && SLUG.test(args[1] ?? "") && this.isAuthor(this.user, regionOf(place));
+  }
+
   outcome(): Outcome {
-    const outcome: Outcome = { changes: this.draft.changes, messages: this.messages };
+    const outcome: Outcome = { changes: this.draft.changes, messages: this.messages, notes: this.notes };
     if (this.action) outcome.action = this.action;
     if (this.isContentNew) outcome.content = this.content;
     return outcome;
@@ -189,9 +271,29 @@ class Turn {
     return this.user === this.options.root;
   }
 
+  private isAuthor(user: string, region: string): boolean {
+    return user === this.options.root || this.owns(region, user);
+  }
+
+  /** Runs some of the turn as somebody else. */
+  private as(user: string, act: () => void): void {
+    const before = this.user;
+    this.user = user;
+    try {
+      act();
+    } finally {
+      this.user = before;
+    }
+  }
+
+  passTime(): void {
+    for (const region of new Set([...this.present].map((user) => regionOf(this.place(user))))) this.reactions.catchUp(region);
+  }
+
   arrive(): void {
     const isNew = !this.draft.user(this.user);
     if (isNew) this.draft.set(userKey(this.user), { kind: "user", ghostAt: VOID });
+    this.reactions.catchUp(regionOf(this.place()));
     this.lookAround();
     if (isNew) {
       this.tell("notice", [
@@ -203,6 +305,7 @@ class Turn {
       ]);
     }
     if (this.isRoot()) this.mentionNewerPacks();
+    this.mentionTroubles();
     const self = this.character();
     if (self) this.tellOthers(this.place(), "action", `${self.name} appears.`);
   }
@@ -210,6 +313,13 @@ class Turn {
   private mentionNewerPacks(): void {
     for (const id of this.shelf.outdated()) {
       this.tell("notice", plain(`The site now ships a newer ${id} than the one you changed. Yours is still live. To see the new one, export yours, then type undo ${id} to=0.`));
+    }
+  }
+
+  private mentionTroubles(): void {
+    for (const [, record] of this.draft.withPrefix("trouble/")) {
+      if (record.kind !== "trouble" || record.count < FAILURE_LIMIT || !this.isAuthor(this.user, record.region)) continue;
+      this.tell("notice", plain(`A trigger in ${record.region} is switched off. Type trace ${record.region} to see why.`));
     }
   }
 
@@ -227,7 +337,7 @@ class Turn {
       place: location?.name ?? this.region(VOID).name,
       character: this.character()?.name ?? null,
       verbs,
-      names: [...new Set([...exits, ...things, ...this.othersHere().map(({ name }) => name)])],
+      names: [...new Set([...exits, ...things, ...this.residentsHere().map(({ name }) => name), ...this.othersHere().map(({ name }) => name)])],
     };
   }
 
@@ -250,19 +360,22 @@ class Turn {
     }
     const loose = this.itemsAt(place).filter(({ fixed }) => !fixed);
     if (loose.length) this.tellList("You see", loose.map(lookLink));
-    const others = this.othersHere();
-    if (others.length) this.tellList("Also here", others.map(({ name }) => ({ text: name })));
+    const others = [...this.residentsHere().map(lookLink), ...this.othersHere().map(({ name }) => ({ text: name }))];
+    if (others.length) this.tellList("Also here", others);
     const watching = this.usersAt(place).filter((user) => user !== this.user && !this.character(user)).length;
     if (watching) this.tell("text", plain(watching === 1 ? "One ghost is watching." : `${watching} ghosts are watching.`));
   }
 
+  private lookAgain(): void {
+    this.perform({ event: "look", owners: [this.place()] }, () => this.lookAround());
+  }
+
   private lookAt(wanted: string, nth?: number): void {
-    const people = this.othersHere().map(({ id, name }) => ({ id, name, item: undefined }));
-    const items = [...this.itemsAt(this.place()), ...this.carried()]
-      .map((item) => ({ id: item.id, name: item.name, aliases: item.aliases, item }));
-    const found = findNamed<Named & { item: Item | undefined }>(wanted, [...items, ...people], nth);
-    this.tell("title", plain(found.name));
-    this.tell("text", found.item ? readMarkup(found.item.description, found.item.region) : plain("Another traveller."));
+    const found = findNamed<Named & Partial<Item>>(wanted, [...this.thingsHere(), ...this.othersHere().map(({ id, name }) => ({ id, name }))], nth);
+    this.perform({ event: "look", owners: [found.id] }, () => {
+      this.tell("title", plain(found.name));
+      this.tell("text", found.description ? readMarkup(found.description, regionOf(found.id)) : plain("Another traveller."));
+    });
   }
 
   private showArt(art: Art | undefined): void {
@@ -278,7 +391,13 @@ class Turn {
     if (!exit) throw new PlayerError(`There is no exit called "${wanted}" here.`);
     const isMissing = exit.to !== VOID && !this.content.locations.has(exit.to);
     if (isMissing || !this.mayEnter(this.region(regionOf(exit.to)))) throw new PlayerError("That way is closed.");
-    this.travel(exit.to, `leaves by the ${exit.name} exit`);
+    const from = this.place();
+    const actor = this.character();
+    const through: Happening = { event: "use", owners: [`${location.id}.${exit.name}`], ...(actor && { actor }) };
+    if (actor && this.reactions.run("before", through).stopped) return;
+    if (this.leaving(exit.to, exit.name, "before").stopped || this.place() !== from) return;
+    this.travel(exit.to, `leaves by the ${exit.name} exit`, exit.name);
+    if (actor) this.reactions.run("when", through);
   }
 
   private enterRegion(wanted: string): void {
@@ -308,23 +427,49 @@ class Turn {
     this.content = this.shelf.load().content;
     this.isContentNew = true;
     this.shelf.retireItems(before, this.content);
+    // Its author may have mended what went wrong.
+    for (const [trigger] of this.draft.troubles(region)) this.draft.remove(troubleKey(trigger));
+    if (this.where.usersIn(region).length) this.reactions.catchUp(region);
     for (const user of this.present) {
       if (user !== this.user && regionOf(this.place(user)) === region) this.messages.push({ to: user, kind: "notice", parts: plain("The region around you has changed.") });
     }
   }
 
+  private leaving(to: string, exit: string | undefined, timing: "before" | "when", from = this.place()): { stopped: boolean } {
+    const actor = this.character();
+    if (!actor) return { stopped: false };
+    const region = regionOf(from);
+    const owners = [...(regionOf(to) === region ? [] : [region]), ...this.reactorsAt(from)];
+    return this.reactions.run(timing, { event: "leave", owners, actor, ...(exit !== undefined && { exit }) });
+  }
+
+  private entering(from: string, exit: string | undefined): void {
+    const actor = this.character();
+    if (!actor) return;
+    const place = this.place();
+    const region = regionOf(place);
+    const owners = [...(regionOf(from) === region ? [] : [region]), ...this.reactorsAt(place)];
+    this.reactions.run("when", { event: "enter", owners, actor, place, ...(exit !== undefined && { exit }) });
+  }
+
+  /** Nothing can stop this, so no region can trap a player. */
   private returnToVoid(): void {
     if (this.place() === VOID) throw new PlayerError("You are already in the void.");
     this.travel(VOID, "slips away into the void");
   }
 
-  private travel(to: string, departure: string): void {
+  private travel(to: string, departure: string, exit?: string): void {
+    const from = this.place();
+    // A region where nobody was may have been asleep.
+    if (regionOf(to) !== regionOf(from)) this.reactions.catchUp(regionOf(to));
     const self = this.character();
-    if (self) this.tellOthers(this.place(), "action", `${self.name} ${departure}.`);
+    if (self) this.tellOthers(from, "action", `${self.name} ${departure}.`);
     if (self) this.moveCharacter(self, to);
     else this.updateUser({ ghostAt: to });
     if (self) this.tellOthers(to, "action", `${self.name} arrives.`);
     this.lookAround();
+    this.leaving(to, exit, "when", from);
+    if (this.place() === to) this.entering(from, exit);
   }
 
   /** Crossing into another region rests this version and wakes the one that belongs there. */
@@ -345,18 +490,51 @@ class Turn {
     const self = this.mustTakePart();
     const item = findNamed(wanted, this.itemsAt(this.place()), nth);
     if (item.fixed) throw new PlayerError(`The ${item.name} will not move.`);
-    this.draft.set(itemKey(item.id), { kind: "item", at: self.id });
-    this.tell("action", plain(`You take the ${item.name}.`));
-    this.tellOthers(this.place(), "action", `${self.name} takes the ${item.name}.`);
+    this.perform({ event: "take", owners: [item.id, this.place(), ...this.residentsHere().map(({ id }) => id)], item: item.id }, () => {
+      this.draft.set(itemKey(item.id), { kind: "item", at: self.id });
+      this.tell("action", plain(`You take the ${item.name}.`));
+      this.tellOthers(this.place(), "action", `${self.name} takes the ${item.name}.`);
+    });
   }
 
   private drop(wanted: string, nth?: number): void {
     const self = this.mustTakePart();
     const item = findNamed(wanted, this.carried(), nth);
     if (this.place() === VOID) throw new PlayerError("There is nowhere to put things down in the void.");
-    this.draft.set(itemKey(item.id), { kind: "item", at: this.place() });
-    this.tell("action", plain(`You drop the ${item.name}.`));
-    this.tellOthers(this.place(), "action", `${self.name} drops the ${item.name}.`);
+    this.perform({ event: "drop", owners: [item.id, this.place(), ...this.residentsHere().map(({ id }) => id)], item: item.id }, () => {
+      this.draft.set(itemKey(item.id), { kind: "item", at: this.place() });
+      this.tell("action", plain(`You drop the ${item.name}.`));
+      this.tellOthers(this.place(), "action", `${self.name} drops the ${item.name}.`);
+    });
+  }
+
+  /** The world's own characters keep a gift only if one of their triggers reacts to it. */
+  private give(wanted: string, to: string): void {
+    const self = this.mustTakePart();
+    const item = findNamed(wanted, this.carried());
+    const receiver = findNamed<Named>(to, [...this.residentsHere(), ...this.othersHere()]);
+    const isResident = this.content.residents.has(receiver.id);
+    let told: Message[] = [];
+    const { ran } = this.perform({ event: "give", owners: [receiver.id, item.id], item: item.id }, () => {
+      const { length } = this.messages;
+      this.draft.set(itemKey(item.id), { kind: "item", at: receiver.id });
+      this.tell("action", plain(`You give the ${item.name} to ${receiver.name}.`));
+      this.tellOthers(this.place(), "action", `${self.name} gives the ${item.name} to ${receiver.name}.`);
+      told = this.messages.slice(length);
+    });
+    if (!isResident || ran || !told.length) return;
+    this.draft.set(itemKey(item.id), { kind: "item", at: self.id });
+    for (const message of told) this.messages.splice(this.messages.indexOf(message), 1);
+    this.tell("text", plain(`${receiver.name} does not want the ${item.name}.`));
+  }
+
+  private use(wanted: string, on: string | undefined): void {
+    this.mustTakePart();
+    const item = findNamed(wanted, [...this.carried(), ...this.itemsAt(this.place())]);
+    const target = on === undefined ? undefined : findNamed<Named>(on, this.thingsHere());
+    const happening = { event: "use" as const, owners: [item.id, ...(target ? [target.id] : [])], item: item.id, ...(target && { on: target.id }) };
+    const { ran } = this.perform(happening, () => {});
+    if (!ran) this.tell("text", plain("Nothing happens."));
   }
 
   private listCarried(): void {
@@ -370,12 +548,105 @@ class Turn {
     const words = cleanSpeech(typed);
     if (!words) throw new PlayerError("Add some words.");
     if (kind === "speech") {
-      this.tell(kind, plain(`You say, “${words}”`));
-      this.tellOthers(this.place(), kind, `${self.name} says, “${words}”`);
+      this.perform({ event: "hear", owners: [regionOf(this.place()), ...this.reactorsAt(this.place())], words }, () => {
+        this.tell(kind, plain(`You say, “${words}”`));
+        this.tellOthers(this.place(), kind, `${self.name} says, “${words}”`);
+      });
     } else {
       this.tell(kind, plain(`${self.name} ${words}`));
       this.tellOthers(this.place(), kind, `${self.name} ${words}`);
     }
+  }
+
+  // Talking
+
+  private talk(wanted: string): void {
+    const actor = this.mustTakePart();
+    const resident = this.findResident(wanted);
+    const { ran } = this.perform({ event: "talk", owners: [resident.id] }, () => {});
+    if (this.isGone(resident)) return;
+    const topics = this.reactions.scenesOf(resident.id, actor).map(({ topic }) => ({
+      text: topic, command: `ask ${JSON.stringify(resident.name)} about=${JSON.stringify(topic)}`,
+    }));
+    if (topics.length) this.tellList(`You could ask ${resident.name} about`, topics);
+    else if (!ran) this.tell("text", plain(`${resident.name} has nothing to say.`));
+  }
+
+  /** Plays the scene on a topic. Without one, the character hears the words as speech. */
+  private ask(wanted: string, about: string): void {
+    const actor = this.mustTakePart();
+    const resident = this.findResident(wanted);
+    const topics = this.reactions.scenesOf(resident.id, actor).map((scene) => ({ id: scene.id, name: scene.topic, scene }));
+    const words = cleanSpeech(about);
+    const chosen = topics.find(({ name }) => fold(name) === fold(words)) ?? topics.find(({ name }) => says(name, words));
+    this.tellOthers(this.place(), "action", `${actor.name} talks to ${resident.name}.`);
+    if (chosen) return this.reactions.playScene(chosen.scene, actor);
+    const { ran } = this.perform({ event: "hear", owners: [resident.id], words }, () => {});
+    if (!ran) this.tell("text", plain(`${resident.name} has nothing to say about that.`));
+  }
+
+  private choose(typed: string): void {
+    const actor = this.mustTakePart();
+    const scene = this.content.scenes.get(this.draft.memory(actor.id).facing?.scene ?? "");
+    if (!scene) throw new PlayerError("There is nothing to choose between now.");
+    const resident = this.content.residents.get(scene.with);
+    if (!resident || this.isGone(resident)) throw new PlayerError(`${resident?.name ?? "The one you were talking to"} is not here.`);
+    this.reactions.choose(scene, Number(typed), actor);
+  }
+
+  private findResident(wanted: string): Resident {
+    const here = [...this.residentsHere(), ...this.othersHere()];
+    const found = this.content.residents.get(findNamed<Named>(wanted, here).id);
+    if (!found) throw new PlayerError("To speak with another player, use say.");
+    return found;
+  }
+
+  private isGone(resident: Resident): boolean {
+    return this.where.whereResident(resident) !== this.place();
+  }
+
+  // Time
+
+  private time(change: string | undefined): void {
+    const now = worldTime(this.draft.clock(), this.now);
+    if (change !== undefined) {
+      if (!this.isRoot()) throw new PlayerError("Only an administrator can change the time.");
+      if (change === "stop") this.setClock({ kind: "clock", offset: 0, stoppedAt: now });
+      else if (change === "start") this.setClock({ kind: "clock", offset: now - Date.parse(this.now) });
+      else if (/^([01]?\d|2[0-3])$/.test(change)) this.moveClock(nextStartOf(Number(change), now) - now);
+      else throw new PlayerError("Use time stop, time start, or an hour from 0 to 23, such as: time 20");
+    }
+    const clock = this.draft.clock();
+    const time = worldTime(clock, this.now);
+    const minutes = String(Math.floor(((time % WORLD_HOUR) / WORLD_HOUR) * 60)).padStart(2, "0");
+    this.tell("text", plain(`It is ${hourOf(time)}:${minutes}, in the ${partOfDay(time)}.${clock?.stoppedAt === undefined ? "" : " Time is stopped."}`.replace("in the night", "at night")));
+  }
+
+  private wait(typed: string): void {
+    if (!this.isRoot()) throw new PlayerError("Only an administrator can move time on.");
+    const length = readDuration(typed);
+    if (!length) throw new PlayerError(`Say how long, such as: ${VERBS.wait.example}`);
+    this.tell("text", plain("Time passes."));
+    this.moveClock(length);
+  }
+
+  private moveClock(by: number): void {
+    const { offset = 0, stoppedAt } = this.draft.clock() ?? {};
+    this.setClock(stoppedAt === undefined ? { kind: "clock", offset: offset + by } : { kind: "clock", offset, stoppedAt: stoppedAt + by });
+    this.passTime();
+  }
+
+  private setClock(clock: Clock): void {
+    this.draft.set(CLOCK_KEY, clock);
+  }
+
+  private trace(wanted?: string): void {
+    const region = this.builder().regionFor(wanted);
+    const troubles = this.draft.troubles(region).map(([, { count, message }]) =>
+      `${count >= FAILURE_LIMIT ? "Switched off" : `Failed ${count} of ${FAILURE_LIMIT} times`}: ${message}`);
+    const lines = [...(this.traces.get(region) ?? []), ...troubles];
+    if (lines.length) this.tell("code", plain(lines.join("\n")));
+    else this.tell("notice", plain(`No triggers have run in ${region} since you opened the world.`));
   }
 
   // Characters
@@ -385,6 +656,7 @@ class Turn {
     const name = checkCharacterName(typed);
     const all = this.draft.characters();
     if (all.some(([, other]) => fold(other.name) === fold(name))) throw new PlayerError(`The name ${name} is taken.`);
+    if ([...this.content.residents.values()].some((resident) => fold(resident.name) === fold(name))) throw new PlayerError(`The name ${name} is taken.`);
     if (this.myCharacters().length >= MAX_CHARACTERS) throw new PlayerError(`You can have up to ${MAX_CHARACTERS} characters.`);
 
     this.fadeAway();
@@ -407,6 +679,7 @@ class Turn {
     if (chosen.character.self === this.character()?.self) throw new PlayerError(`You are already ${chosen.name}.`);
     this.fadeAway();
     this.updateUser({ character: chosen.id });
+    this.reactions.catchUp(regionOf(this.place()));
     this.tell("notice", plain(`You are now ${chosen.name}.`));
     this.tellOthers(this.place(), "action", `${chosen.name} appears.`);
     this.lookAround();
@@ -430,9 +703,35 @@ class Turn {
   // Finding things
 
   private character(user = this.user): (Named & Character) | undefined {
-    const id = this.draft.user(user)?.character;
-    const character = id === undefined ? undefined : this.draft.character(id);
-    return id !== undefined && character ? { id, ...character } : undefined;
+    return this.where.player(user);
+  }
+
+  /** Does something that triggers can stop beforehand and react to afterwards. Ghosts set nothing off. */
+  private perform(happening: Happening, act: () => void): { ran: number } {
+    const actor = this.character();
+    if (!actor) {
+      act();
+      return { ran: 0 };
+    }
+    const whole = { ...happening, actor, place: this.place() };
+    const before = this.reactions.run("before", whole);
+    if (before.stopped || this.place() !== whole.place) return before;
+    act();
+    return this.reactions.run("when", whole);
+  }
+
+  /** Everything that notices what happens in a place. */
+  private reactorsAt(place: string): string[] {
+    const things = [...this.where.residentsAt(place), ...this.itemsAt(place), ...this.carried()];
+    return [...(this.content.locations.has(place) ? [place] : []), ...things.map(({ id }) => id)];
+  }
+
+  private residentsHere(): Resident[] {
+    return this.where.residentsAt(this.place());
+  }
+
+  private thingsHere(): (Named & { description: string })[] {
+    return [...this.itemsAt(this.place()), ...this.carried(), ...this.residentsHere()];
   }
 
   private mustTakePart(): Named & Character {
@@ -441,11 +740,8 @@ class Turn {
     throw new PlayerError('Ghosts can only watch. In the void, type create character "Your Name" to take part.');
   }
 
-  /** Where a user is. Falls back to the entrance when content has removed the place. */
   private place(user = this.user): string {
-    const at = this.character(user)?.at ?? this.draft.user(user)?.ghostAt ?? VOID;
-    if (this.content.locations.has(at)) return at;
-    return this.content.regions.get(regionOf(at))?.entrance ?? VOID;
+    return this.where.placeOf(user);
   }
 
   private location(): Location | undefined {
@@ -467,18 +763,19 @@ class Turn {
     return visibility !== "private" || this.isRoot() || this.owns(id);
   }
 
-  private owns(region: string): boolean {
+  private owns(region: string, user = this.user): boolean {
     const record = this.draft.get(packKey(region));
-    return record?.kind === "pack" && record.owner === this.user;
+    return record?.kind === "pack" && record.owner === user;
   }
 
-  private visibleExits({ exits }: Location): Exit[] {
-    return exits.filter(({ hidden }) => !hidden);
+  private visibleExits({ id, region, exits }: Location): Exit[] {
+    const self = this.character();
+    const revealed = [region, ...(self ? [self.id] : [])].flatMap((whose) => this.draft.memory(whose).revealed);
+    return exits.filter(({ name, hidden }) => !hidden || revealed.includes(`${id}.${name}`));
   }
 
   private itemsAt(place: string): Item[] {
-    const retired = this.draft.withPrefix("retired/").flatMap(([, record]) => (record.kind === "retired" ? [record.item] : []));
-    return [...this.content.items.values(), ...retired].filter((item) => this.whereIs(item) === place);
+    return this.where.itemsAt(place);
   }
 
   private carried(): Item[] {
@@ -486,15 +783,8 @@ class Turn {
     return self ? this.itemsAt(self.id) : [];
   }
 
-  /** An item goes back to its first place if whatever held it no longer exists. */
-  private whereIs(item: Item): string {
-    const moved = this.draft.get(itemKey(item.id));
-    if (moved?.kind !== "item" || item.fixed) return item.startsIn;
-    return this.content.locations.has(moved.at) || this.draft.character(moved.at) ? moved.at : item.startsIn;
-  }
-
   private usersAt(place: string): string[] {
-    return [...this.present].filter((user) => this.place(user) === place);
+    return this.where.usersAt(place);
   }
 
   private othersHere(): (Named & Character)[] {
@@ -535,14 +825,10 @@ class Turn {
   }
 }
 
-function regionOf(place: string): string {
-  return place.split(":")[0] ?? VOID;
-}
-
 function slugOf(id: string): string {
   return id.slice(id.indexOf(":") + 1).split("@")[0] ?? id;
 }
 
-function lookLink({ name }: Item): Part {
+function lookLink({ name }: Named): Part {
   return { text: name, command: `look ${JSON.stringify(name)}` };
 }

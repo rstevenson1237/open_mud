@@ -15,6 +15,8 @@ interface VerbShape {
   speech?: true;
   /** The one whole number it accepts by name: nth= picks among matches, to= names a version. */
   number?: "nth" | "to";
+  /** The one piece of text it accepts by name. */
+  text?: { name: "to" | "on" | "about"; optional?: true };
   /** Accepts fields in a { } block. */
   block?: true;
   example: string;
@@ -26,21 +28,29 @@ export const VERBS = {
   go: { args: ["exit"], example: "go north", help: "Leave by an exit, or enter a region from the void" },
   take: { args: ["item"], number: "nth", example: 'take "rusty lantern"', help: "Pick something up" },
   drop: { args: ["item"], number: "nth", example: "drop lantern", help: "Put something down" },
+  give: { args: ["item"], text: { name: "to" }, example: "give lantern to=marta", help: "Hand something over" },
+  use: { args: ["item"], text: { name: "on", optional: true }, example: "use key on=chest", help: "Use something, on its own or on something else" },
   inventory: { args: [], example: "inventory", help: "List what you carry" },
   say: { args: ["words"], speech: true, example: "say Hello there", help: 'Speak. " is a shortcut' },
   emote: { args: ["action"], speech: true, example: "emote waves", help: "Describe what you do. : is a shortcut" },
+  talk: { args: ["character"], example: "talk marta", help: "Start a conversation" },
+  ask: { args: ["character"], text: { name: "about" }, example: 'ask marta about="the lamps"', help: "Ask about one thing" },
+  choose: { args: ["number"], example: "choose 1", help: "Pick what to say or do in a scene" },
+  time: { args: ["change"], optional: 1, example: "time", help: "Tell the time. Administrators can use time 20, time stop and time start" },
+  wait: { args: ["length"], example: 'wait "10m"', help: "Move time on, for administrators" },
   who: { args: [], example: "who", help: "List who is in the world" },
   void: { args: [], example: "void", help: "Return to the void from anywhere" },
   home: { args: [], example: "home", help: "Go to your home" },
   characters: { args: [], example: "characters", help: "List your characters" },
   play: { args: ["character"], example: 'play "Robin"', help: "Switch to another of your characters" },
-  create: { args: ["kind", "name"], block: true, example: 'create character "Robin"', help: "Make a character, or an item, location, style or region" },
+  create: { args: ["kind", "name"], block: true, example: 'create character "Robin"', help: "Make your character in the void. Elsewhere, make an item, location, character, scene, style or region" },
   dig: { args: ["exit", "id"], block: true, example: "dig north old-mill", help: "Make a new location, with exits both ways" },
   change: { args: ["thing"], block: true, example: 'change old-mill { name "The Mill" }', help: "Change fields. #null removes one" },
   remove: { args: ["thing"], example: "remove old-mill", help: "Remove something from the draft" },
   show: { args: ["thing"], optional: 1, example: "show lantern", help: "Show how something is written" },
   edit: { args: ["thing"], optional: 1, example: "edit lantern", help: "Open something in the editor. edit file opens the whole region" },
   check: { args: ["region"], optional: 1, example: "check", help: "List mistakes in this region" },
+  trace: { args: ["region"], optional: 1, example: "trace", help: "Show which triggers ran here, which did not, and why" },
   changes: { args: ["region"], optional: 1, example: "changes", help: "Compare the draft with what is live" },
   publish: { args: ["region"], optional: 1, example: "publish", help: "Make the draft live" },
   discard: { args: ["region"], optional: 1, example: "discard", help: "Throw the draft away" },
@@ -57,6 +67,7 @@ export interface Command {
   verb: Verb;
   args: string[];
   number?: number;
+  text?: string;
   fields: KdlNode[];
 }
 
@@ -118,9 +129,14 @@ function parseStrict(line: string): Command {
   }
   const command: Command = { verb, args, fields: node.children };
   for (const [name, value] of node.props) {
+    if (name === shape.text?.name) {
+      command.text = String(value);
+      continue;
+    }
     if (name !== shape.number) throw new PlayerError(`${verb} does not use ${name}=. Try: ${shape.example}`);
     command.number = readNumber(name, value, name === "to" ? 0 : 1);
   }
+  if (shape.text && !shape.text.optional && !command.text) throw new PlayerError(`${verb} needs ${shape.text.name}=. Try: ${shape.example}`);
   return command;
 }
 

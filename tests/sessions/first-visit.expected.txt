@@ -3,6 +3,8 @@ art: A scatter of stars. In the middle are the words: you are here.
 text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
 text: Open regions: Emberfall.
 notice: You are a ghost: you can look and travel, but not touch or speak. To take part, type create character "Your Name". For everything else, type help.
+text: It is 9:00, in the morning.
+text: It is 9:00, in the morning. Time is stopped.
 title: The Void
 art: A scatter of stars. In the middle are the words: you are here.
 text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
@@ -16,6 +18,7 @@ text: Exits: north, void.
 title: Market Square
 text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
 text: Exits: south, north, east, west.
+text: Also here: Old Marta.
 title: Old Fountain
 text: Water slides over a worn stone fish. Behind the basin, a draught comes from a low door that must lead to a cellar.
 title: Notice Board
@@ -24,29 +27,35 @@ title: Lamplighters' Row
 text: Narrow workshops lean together over the lane. Through each window you can see somebody bent over glass, and small careful fires.
 text: Exits: south, up.
 text: You see: Rusty Lantern.
+text: Also here: Tobin.
 action: You take the Rusty Lantern.
 text: You are carrying: Rusty Lantern.
 error: That has too many words. Put names with spaces in quotes, such as: take "rusty lantern"
 title: Market Square
 text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
 text: Exits: south, north, east, west.
+text: Also here: Old Marta.
 action: You drop the Rusty Lantern.
 title: Market Square
 text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
 text: Exits: south, north, east, west.
 text: You see: Rusty Lantern.
+text: Also here: Old Marta.
 error: You see nothing called "zebra" here.
 title: The Smugglers' Cellar
 text: Low arches, wet sand, and twelve crates stacked with more care than honest people take. A lamp burns here, so somebody means to come back.
 text: Exits: up.
+text: Something metal glints between two crates: a strongbox.
 title: Market Square
 text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
 text: Exits: south, north, east, west.
 text: You see: Rusty Lantern.
+text: Also here: Old Marta.
 title: The Old Library
 text: The shelves go up further than the ladders do. Dust hangs in the light, and nobody has whispered in here for so long that the quiet has become a rule.
 text: Exits: east.
 text: You see: Harbour Ledger.
+text: Also here: Moth.
 title: Harbour Ledger
 text: Columns of dull cargo, until the last page: Twelve crates of lamp oil, moved by night. Behind the fountain. Ask nobody.
 error: You see nothing called "key" here.

@@ -1,0 +1,110 @@
+title: The Void
+art: A scatter of stars. In the middle are the words: you are here.
+text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
+text: Open regions: Emberfall.
+notice: You are a ghost: you can look and travel, but not touch or speak. To take part, type create character "Your Name". For everything else, type help.
+text: It is 9:00, in the morning.
+text: It is 9:00, in the morning. Time is stopped.
+notice: You are now Robin.
+title: The Gatehouse
+text: Two squat towers hold up a gate that nobody has closed in years. Ivy has grown through the hinges. Over the arch someone has carved EMBERFALL, and under it, smaller, mind the step.
+text: Exits: north, void.
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+text: Also here: Old Marta.
+text: Time passes.
+speech: Old Marta says, “New face. Mind the fountain.”
+title: Old Marta
+text: She sells wicks, wax and opinions. Her eyes never stop moving, and neither do her hands.
+speech: Old Marta says, “Wicks, wax or gossip? Only the gossip is free.”
+text: You could ask Old Marta about: the lamps, the old cellar.
+speech: Old Marta says, “What cellar?”
+text: 1. Let it go
+error: There is no choice 2.
+action: Let it go
+speech: Old Marta says, “Wise.”
+speech: You say, “Tell me about the cellar.”
+action: Old Marta pretends not to hear, a little too well.
+text: Old Marta has nothing to say about that.
+title: The River Steps
+text: Green steps go down into slow brown water. Barges knock against the posts. The town's noise stops at the top step.
+text: Exits: west.
+text: You see: Brass Key.
+action: You take the Brass Key.
+text: Nothing happens.
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+text: Also here: Old Marta.
+title: Lamplighters' Row
+text: Narrow workshops lean together over the lane. Through each window you can see somebody bent over glass, and small careful fires.
+text: Exits: south, up.
+text: You see: Rusty Lantern.
+text: Also here: Tobin.
+speech: Tobin says, “Not dusk yet. Come to the square at six, it is worth seeing.”
+action: You take the Rusty Lantern.
+text: The lantern catches with a small steady flame.
+text: Tobin does not want the Rusty Lantern.
+title: The Watchtower
+text: The whole town fits under your hand from up here. The river bends round it like an arm. At dusk the lamps come on street by street.
+text: Exits: down.
+text: Also here: Warden Hale.
+speech: Warden Hale says, “You have not seen a key, have you? Brass. It may smell of fish.”
+action: You give the Brass Key to Warden Hale.
+speech: Warden Hale says, “The river had it? Of course it did. Here, Robin. Show this, and people will tell you things.”
+text: You are carrying: Rusty Lantern, Warden's Token.
+title: Lamplighters' Row
+text: Narrow workshops lean together over the lane. Through each window you can see somebody bent over glass, and small careful fires.
+text: Exits: south, up.
+text: Also here: Tobin.
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+text: Also here: Old Marta.
+speech: Old Marta says, “What cellar?”
+text: 1. Show her the warden's token
+text: 2. Let it go
+action: Show her the warden's token
+speech: Old Marta says, “Hale trusts you? Hm. Behind the fountain, then. You did not hear it from me.”
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west, cellar.
+text: Also here: Old Marta.
+title: The Smugglers' Cellar
+text: Low arches, wet sand, and twelve crates stacked with more care than honest people take. A lamp burns here, so somebody means to come back.
+text: Exits: up.
+text: Something metal glints between two crates: a strongbox.
+text: Nothing happens.
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west, cellar.
+text: Also here: Old Marta.
+action: Moth arrives.
+action: Old Marta rearranges her jars.
+action: Tobin arrives.
+text: One by one the lamps flare up, and the square turns gold.
+text: It is 18:00, in the evening. Time is stopped.
+text: Time passes.
+action: Tobin leaves by the north exit.
+action: Moth leaves by the west exit.
+action: Old Marta leaves by the north exit.
+action: Moth arrives.
+text: The lamps go out. Shutters bang open all round the square.
+action: Old Marta arrives.
+action: Tobin arrives.
+text: One by one the lamps flare up, and the square turns gold.
+action: Tobin leaves by the north exit.
+action: Old Marta leaves by the north exit.
+text: It is 20:00, in the evening. Time is stopped.
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west, cellar.
+text: Also here: Moth.
+title: Lamplighters' Row
+text: Narrow workshops lean together over the lane. Through each window you can see somebody bent over glass, and small careful fires.
+text: Exits: south, up.
+text: Also here: Old Marta, Tobin.
+speech: Old Marta says, “Robin. Quietly, now.”
+text: You could ask Old Marta about: the lamps.
+code: old-marta when enter 1 (line 230) ran old-marta when talk 1 (line 233) ran cellar-talk (line 255) ran cellar-talk (line 255) ran old-marta when hear 1 (line 237) ran old-marta when hear 1 (line 237) did not run: nobody said cellar or smugglers old-marta when enter 1 (line 230) did not run: it has already happened once tobin when talk 1 (line 289) ran rusty-lantern when use 1 (line 115) ran warden-hale when talk 1 (line 301) ran warden-hale when give 1 (line 305) ran old-marta when enter 1 (line 230) did not run: it has already happened once cellar-talk (line 255) ran cellar-talk (line 255) ran strongbox when enter 1 (line 191) ran strongbox when use 1 (line 194) did not run: it is for emberfall:brass-key old-marta when enter 1 (line 230) did not run: it has already happened once moth when tick 1 (line 325) ran old-marta when tick 1 (line 229) ran market-square when signal 1 (line 71) ran market-square when signal 2 (line 74) did not run: it is for the signal lamps-out tobin when time 1 (line 283) ran tobin when time 2 (line 287) ran moth when tick 1 (line 325) ran old-marta when time 2 (line 228) ran old-marta when tick 1 (line 229) ran moth when tick 1 (line 325) ran old-marta when tick 1 (line 229) ran market-square when signal 1 (line 71) did not run: it is for the signal lamps-lit market-square when signal 2 (line 74) ran tobin when time 3 (line 288) ran old-marta when time 1 (line 227) ran market-square when signal 1 (line 71) ran market-square when signal 2 (line 74) did not run: it is for the signal lamps-out tobin when time 1 (line 283) ran tobin when time 2 (line 287) ran old-marta when time 2 (line 228) ran old-marta when enter 1 (line 230) did not run: it has already happened once old-marta when talk 1 (line 233) ran cellar-talk (line 255) is not offered: its needs were not met (actor.memory.marta-trusts is true)

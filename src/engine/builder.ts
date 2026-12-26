@@ -2,9 +2,10 @@
 // and nothing a player sees changes until it is published.
 import { PlayerError } from "./command.ts";
 import type { Command } from "./command.ts";
-import { SLUG, VOID } from "./content.ts";
+import { VOID } from "./content.ts";
 import type { Problem } from "./content.ts";
 import { compareLines } from "./diff.ts";
+import { SLUG } from "./fields.ts";
 import { readKdl } from "./kdl.ts";
 import type { KdlNode, KdlProblem, KdlValue } from "./kdl.ts";
 import { findNamed } from "./names.ts";
@@ -66,12 +67,13 @@ export class Builder {
 
   create(kind: string, id: string, fields: KdlNode[]): void {
     if (!SLUG.test(id)) throw new PlayerError("An id is made of lowercase letters, digits and hyphens, and begins with a letter, such as old-mill.");
-    if (!["region", "location", "item", "style"].includes(kind)) throw new PlayerError(`"${kind}" is not a kind of content. You can create a character, region, location, item or style.`);
+    if (!["region", "location", "item", "character", "scene", "style"].includes(kind)) throw new PlayerError(`"${kind}" is not a kind of content. You can create a region, location, item, character, scene or style.`);
     if (kind === "region") return this.createRegion(id, fields);
     const region = this.mustBuildIn(this.at.region);
     const defaults: KdlNode[] = [];
-    if (kind !== "style") defaults.push(field("name", titleOf(id)), field("description", "Nobody has described this yet."));
-    if (kind === "item" && this.at.location) defaults.push(field("in", localId(this.at.location, region)));
+    if (kind === "scene") defaults.push(field("topic", titleOf(id).toLowerCase()));
+    else if (kind !== "style") defaults.push(field("name", titleOf(id)), field("description", "Nobody has described this yet."));
+    if ((kind === "item" || kind === "character") && this.at.location) defaults.push(field("in", localId(this.at.location, region)));
     this.save(region, addDefinition(this.at.shelf.workingText(region), definition(kind, id, withDefaults(fields, defaults))));
     this.tellSaved(region, `Created the ${kind} ${id}`);
   }
@@ -295,7 +297,8 @@ export class Builder {
     return { region, id: localId(findNamed(wanted, things).id, region) };
   }
 
-  private regionFor(wanted = this.at.region): string {
+  /** The region meant, if the user may build there. */
+  regionFor(wanted = this.at.region): string {
     return this.mustBuildIn(wanted);
   }
 

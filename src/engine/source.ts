@@ -8,7 +8,9 @@ import { findKdlBlocks } from "./markdown.ts";
 /** Fields whose values are lists, which a change can add to or remove from. */
 const LISTS = new Set(["alias", "tags"]);
 /** Fields that may repeat, told apart by their first value. */
-const REPEATED = new Set(["exit"]);
+const REPEATED = new Set(["exit", "choice"]);
+/** Fields that may repeat, told apart by everything before their { }. */
+const TRIGGERS = new Set(["when", "before"]);
 
 interface Definition {
   node: KdlNode;
@@ -68,8 +70,9 @@ export function changeDefinition(file: string, id: string, fields: KdlNode[]): s
 
 function changeField(file: string, id: string, field: KdlNode): string {
   const { node, start, end, blockStart } = locate(file, id);
-  const isRepeated = REPEATED.has(field.name);
-  const current = node.children.find((child) => child.name === field.name && (!isRepeated || child.args[0] === field.args[0]));
+  const isRepeated = REPEATED.has(field.name) || TRIGGERS.has(field.name);
+  const current = node.children.find((child) => child.name === field.name && (!isRepeated || child.args[0] === field.args[0])
+    && (!TRIGGERS.has(field.name) || sameProperties(child, field)));
 
   if (field.args[isRepeated ? 1 : 0] === null) {
     const label = isRepeated ? `${field.name} ${String(field.args[0])}` : field.name;
@@ -87,6 +90,10 @@ function changeField(file: string, id: string, field: KdlNode): string {
   }
   const text = insertField(file, start, end, replacement);
   return verified(text, swap(file, id, { ...node, children: [...node.children, replacement] }));
+}
+
+function sameProperties(a: KdlNode, b: KdlNode): boolean {
+  return a.props.size === b.props.size && [...a.props].every(([name, value]) => b.props.get(name) === value);
 }
 
 function changeList(field: KdlNode, current: KdlNode | undefined): KdlNode {

@@ -51,7 +51,7 @@ async function openWorld(takeOver: boolean): Promise<void> {
   try {
     await navigator.locks.request(WORLD, options, async () => {
       isOwner = true;
-      host = await Host.open({ shipped, root: YOU }, await openStorage(WORLD));
+      host = await Host.open({ shipped, root: YOU }, await openStorage(WORLD), reportFailure);
       await host.connect(YOU, send);
       await new Promise(() => {});
     });
@@ -63,6 +63,7 @@ async function openWorld(takeOver: boolean): Promise<void> {
 }
 
 function stop(reason: "taken over" | "busy"): void {
+  host?.close();
   host = undefined;
   send({ type: "stopped", reason });
 }

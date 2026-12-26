@@ -119,9 +119,12 @@ export class Shelf {
 
   /** Keeps removed items that somebody holds, and forgets those that have come back. */
   retireItems(before: Content, after: Content): void {
+    const copies = this.draft.withPrefix("copy/").flatMap(([id, record]) => (record.kind === "copy" ? [{ id, of: record.of }] : []));
     for (const item of before.items.values()) {
-      const moved = this.draft.get(itemKey(item.id));
-      const isHeld = moved?.kind === "item" && this.draft.character(moved.at) !== undefined;
+      const isHeld = [item.id, ...copies.filter(({ of }) => of === item.id).map(({ id }) => id)].some((id) => {
+        const moved = this.draft.get(itemKey(id));
+        return moved?.kind === "item" && this.draft.character(moved.at) !== undefined;
+      });
       if (isHeld && !after.items.has(item.id)) this.draft.set(retiredKey(item.id), { kind: "retired", item });
     }
     for (const [id] of this.draft.withPrefix("retired/")) {
