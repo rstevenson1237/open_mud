@@ -1,6 +1,7 @@
 // Conditions that authors write, such as: actor.memory.trust and time.hour >= 20
 // The engine reads them itself. They are never run as JavaScript.
 import { SLUG } from "./fields.ts";
+import { isPool, isStat } from "./rules.ts";
 
 export type Value = string | number | boolean | null;
 export type Scope = "self" | "actor" | "region";
@@ -45,6 +46,17 @@ export function readMemoryPath(path: string): { scope: Scope; name: string } | u
   const [scope, memory, name, extra] = path.split(".");
   const isScope = scope === "self" || scope === "actor" || scope === "region";
   return isScope && memory === "memory" && name && SLUG.test(name) && extra === undefined ? { scope, name } : undefined;
+}
+
+/** Reads actor.skill.swords, actor.stat.physical.power or actor.health. */
+export function readSheetPath(path: string): { scope: "self" | "actor"; type: "skill" | "stat" | "pool"; name: string } | undefined {
+  const [, scope, rest = ""] = /^(self|actor)\.(.+)$/.exec(path) ?? [];
+  if (scope !== "self" && scope !== "actor") return undefined;
+  const [type, ...names] = rest.split(".");
+  const name = names.join(".");
+  if (type === "skill" && names.length === 1) return { scope, type, name };
+  if (type === "stat" && isStat(name)) return { scope, type, name };
+  return isPool(rest) ? { scope, type: "pool", name: rest } : undefined;
 }
 
 function split(source: string): Token[] {
@@ -115,8 +127,8 @@ class Reader {
     if (word === "true" || word === "false") return { type: "value", value: word === "true" };
     if (word === "here") return { type: "here", id: this.readId() };
     if (word === "actor.has" || word === "self.has") return { type: "has", scope: word === "actor.has" ? "actor" : "self", id: this.readId() };
-    if (PLAIN_NAMES.includes(word) || readMemoryPath(word)) return { type: "name", path: word };
-    throw new ExpressionError(`"${word}" is not something a condition can ask about. Use ${PLAIN_NAMES.join(", ")}, actor.memory.something, actor.has(item) or here(character).`);
+    if (PLAIN_NAMES.includes(word) || readMemoryPath(word) || readSheetPath(word)) return { type: "name", path: word };
+    throw new ExpressionError(`"${word}" is not something a condition can ask about. Use ${PLAIN_NAMES.join(", ")}, actor.memory.something, actor.skill.something, actor.stat.physical.power, actor.health, actor.focus, actor.composure, actor.has(item) or here(character).`);
   }
 
   private readId(): string {
@@ -163,12 +175,16 @@ function compare(sign: Comparison, left: Value, right: Value): boolean {
 }
 
 /** Every id that an expression mentions, with the kind of thing it must be. */
-export function idsIn(expression: Expression): { id: string; kind: "item" | "character" }[] {
+export function idsIn(expression: Expression): { id: string; kind: "item" | "character" | "skill" }[] {
   switch (expression.type) {
     case "has": return [{ id: expression.id, kind: "item" }];
     case "here": return [{ id: expression.id, kind: "character" }];
     case "not": return idsIn(expression.of);
-    case "value": case "name": return [];
+    case "name": {
+      const sheet = readSheetPath(expression.path);
+      return sheet?.type === "skill" ? [{ id: sheet.name, kind: "skill" }] : [];
+    }
+    case "value": return [];
     default: return [...idsIn(expression.left), ...idsIn(expression.right)];
   }
 }
@@ -196,6 +212,7 @@ export function blanksIn(text: string): string[] {
   return [...text.matchAll(BLANK)].map(([, inside]) => inside!);
 }
 
-export function fillBlanks(text: string, facts: Facts): string {
-  return text.replace(BLANK, (_, inside: string) => String(evaluate(readExpression(inside), facts) ?? ""));
+/** `write` can change how each value is put in. */
+export function fillBlanks(text: string, facts: Facts, write = (value: string): string => value): string {
+  return text.replace(BLANK, (_, inside: string) => write(String(evaluate(readExpression(inside), facts) ?? "")));
 }

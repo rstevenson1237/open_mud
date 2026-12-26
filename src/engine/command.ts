@@ -16,7 +16,9 @@ interface VerbShape {
   /** The one whole number it accepts by name: nth= picks among matches, to= names a version. */
   number?: "nth" | "to";
   /** The one piece of text it accepts by name. */
-  text?: { name: "to" | "on" | "about"; optional?: true };
+  text?: { name: "to" | "on" | "about" | "with"; optional?: true };
+  /** Accepts numbers by any name, as the nine stats do. */
+  values?: true;
   /** Accepts fields in a { } block. */
   block?: true;
   example: string;
@@ -33,10 +35,23 @@ export const VERBS = {
   inventory: { args: [], example: "inventory", help: "List what you carry" },
   say: { args: ["words"], speech: true, example: "say Hello there", help: 'Speak. " is a shortcut' },
   emote: { args: ["action"], speech: true, example: "emote waves", help: "Describe what you do. : is a shortcut" },
+  attack: { args: ["character"], optional: 1, text: { name: "with", optional: true }, example: "attack bram with=swords", help: "Start a fight, or choose your next move in one" },
+  argue: { args: ["character"], optional: 1, text: { name: "with", optional: true }, example: "argue bram", help: "Start an argument, or make your next point" },
+  outwit: { args: ["character"], optional: 1, text: { name: "with", optional: true }, example: "outwit moth", help: "Start a contest of wits, or make your next move" },
+  defend: { args: [], example: "defend", help: "Be harder to beat on the next beat, instead of attacking" },
+  concede: { args: [], example: "concede", help: "End a contest on your own terms" },
+  accept: { args: [], example: "accept", help: "Agree to another player's contest" },
+  search: { args: [], example: "search", help: "Look for hidden things here" },
+  recipes: { args: [], example: "recipes", help: "List what you can craft here, and what you need" },
+  craft: { args: ["recipe"], block: true, example: "craft lantern", help: "Make something from what you carry" },
+  stats: { args: [], values: true, example: "stats", help: "Show your stats and skills. In the void, a new character can use stats physical.power=60 social.power=20" },
+  map: { args: [], example: "map", help: "List the places you have been, and where their exits lead" },
+  routine: { args: ["name", "change"], optional: 2, block: true, example: 'routine greet { when enter; do "say Hello, {actor.name}!" }', help: "Save an automatic response. routine alone lists them, and routine greet off, on or remove changes one" },
   talk: { args: ["character"], example: "talk marta", help: "Start a conversation" },
   ask: { args: ["character"], text: { name: "about" }, example: 'ask marta about="the lamps"', help: "Ask about one thing" },
   choose: { args: ["number"], example: "choose 1", help: "Pick what to say or do in a scene" },
   time: { args: ["change"], optional: 1, example: "time", help: "Tell the time. Administrators can use time 20, time stop and time start" },
+  dice: { args: ["roll"], example: "dice 30", help: "Fix every roll, for administrators testing. dice free undoes it" },
   wait: { args: ["length"], example: 'wait "10m"', help: "Move time on, for administrators" },
   who: { args: [], example: "who", help: "List who is in the world" },
   void: { args: [], example: "void", help: "Return to the void from anywhere" },
@@ -68,6 +83,7 @@ export interface Command {
   args: string[];
   number?: number;
   text?: string;
+  values?: Map<string, number>;
   fields: KdlNode[];
 }
 
@@ -131,6 +147,10 @@ function parseStrict(line: string): Command {
   for (const [name, value] of node.props) {
     if (name === shape.text?.name) {
       command.text = String(value);
+      continue;
+    }
+    if (shape.values && typeof value === "number") {
+      command.values = (command.values ?? new Map<string, number>()).set(name, value);
       continue;
     }
     if (name !== shape.number) throw new PlayerError(`${verb} does not use ${name}=. Try: ${shape.example}`);

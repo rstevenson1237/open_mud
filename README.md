@@ -1,6 +1,6 @@
 # Open Mud
 
-A text world that runs in your browser, where almost everything is content that people can write. So far it has the void, one small region whose people talk, remember and keep a schedule, a home of your own to build in, and a world that saves itself.
+A text world that runs in your browser, where almost everything is content that people can write. So far it has the void, one small region whose people talk, remember, keep a schedule and stand their ground, a home of your own to build in, and a world that saves itself.
 
 ## Play
 
@@ -10,6 +10,22 @@ npm run dev
 ```
 
 Open the address it prints. You arrive in the void as a ghost, who can look and travel but not touch or speak. Type `create character "Robin"` to take part, then `go emberfall`. In the square, try `talk marta` and `ask marta about="the old cellar"`. `help` lists every command.
+
+**Contests:** `attack bram` starts a fight, `argue bram` an argument and `outwit moth` a contest of wits. They share one set of rules. Moves resolve together on a steady beat, every 6 seconds unless the region says otherwise, so fast typing gives no advantage. You repeat your last move until you choose another. `defend`, `concede` and simply walking away all work.
+
+**Skills:** `stats` shows your nine stats and your skills, which improve when you use them and the outcome was in doubt. In the void, a new character can share out points with `stats physical.power=60 social.power=20`.
+
+**Exploring and making:** `search` looks for hidden things, `map` lists where you have been, and `recipes` and `craft` make things. Searching and crafting also wait for the beat.
+
+**Routines:** save a response, and it answers for you on the next beat.
+
+| Type | To |
+| --- | --- |
+| `routine greet { when enter; do "say Hello, {actor.name}!" }` | Greet whoever arrives |
+| `routine careful { when round; needs "self.health < 10"; do "concede" }` | Decide your move when you have not typed one |
+| `routine`, `routine greet off`, `routine greet remove` | List, switch off or remove routines |
+
+A routine can answer `enter`, `leave`, `hear`, `give`, `conflict`, `harm` and `round`. It does only what you could type yourself, and what one routine does never sets off another.
 
 Your world is saved in your browser after each command. Browsers can clear saved data, so use **Back up** now and then.
 
@@ -41,7 +57,7 @@ location old-mill {
 }
 ```
 
-`npm run check` finds mistakes and names the file and line. The game understands `pack`, `region`, `location`, `item`, `character`, `scene` and `style` so far. A file is named after its pack.
+`npm run check` finds mistakes and names the file and line. The game understands `pack`, `region`, `location`, `item`, `character`, `scene`, `skill`, `recipe` and `style` so far. A file is named after its pack. A pack holds one region, or a library of rules that regions share. `packs/classic-fantasy.md` is a library.
 
 ## Make things react
 
@@ -66,16 +82,18 @@ character old-marta {
 
 | Part | Choices |
 | --- | --- |
-| Events | `enter`, `leave`, `look`, `hear`, `talk`, `take`, `drop`, `give`, `use`, `tick every="10m"`, `time at=20`, `signal name=…`. An exit has only `use`. |
-| Limits on when | `needs="…"`, `chance=25`, `once=actor`, `once=ever`, and `match=`, `item=`, `on=` or `exit=` where they fit |
-| Actions | `say`, `emote`, `describe`, `stop`, `move`, `create`, `remove`, `set`, `add`, `reveal`, `signal`, `scene`, `if` and `else`, `each visitor`, `after` |
-| Conditions | `actor.memory.x`, `self.memory.x`, `region.memory.x`, `actor.has(item)`, `here(character)`, `time.hour`, `time.part`, `actor.name`, with `and`, `or`, `not`, brackets and comparisons. Put text in single quotes. |
+| Events | `enter`, `leave`, `look`, `hear`, `talk`, `take`, `drop`, `give`, `use`, `craft`, `conflict`, `harm`, `defeat`, `victory`, `tick every="10m"`, `time at=20`, `signal name=…`. An exit has only `use`. |
+| Limits on when | `needs="…"`, `chance=25`, `once=actor`, `once=ever`, and `match=`, `item=`, `on=`, `exit=` or `kind=` where they fit |
+| Actions | `say`, `emote`, `describe`, `stop`, `move`, `create`, `remove`, `set`, `add`, `reveal`, `signal`, `scene`, `roll`, `harm`, `heal`, `conflict`, `if` and `else`, `each visitor`, `after` |
+| Conditions | `actor.memory.x`, `self.memory.x`, `region.memory.x`, `actor.skill.x`, `actor.stat.physical.power`, `actor.health`, `actor.has(item)`, `here(character)`, `time.hour`, `time.part`, `actor.name`, with `and`, `or`, `not`, brackets and comparisons. Put text in single quotes. |
 
 A `scene` is a conversation that a character offers, with a topic, conditions and choices. `packs/emberfall.md` has examples of everything.
 
 In the KDL, start a new line or add `;` before `else`.
 
-**Time:** a day in the world lasts two real hours. A region sleeps while nobody is in it, and each timer catches up once when somebody arrives. Administrators can test with `time 20`, `time stop`, `time start` and `wait "10m"`.
+**Time:** a day in the world lasts two real hours. A region sleeps while nobody is in it, and each timer catches up once when somebody arrives. Administrators can test with `time 20`, `time stop`, `time start` and `wait "10m"`, and fix every roll with `dice 30`.
+
+**Rules:** a character takes part in contests only if it has `contests physical mental social`, or some of them. It can have `stats physical=50` and `skills swords=40`. A location can hide a `discovery`. A region can set `tick "4s"`, and `setback` for where the beaten wake up.
 
 **Mistakes:** `trace` shows which triggers ran, which did not, and why. A trigger that never ends is stopped and everything it did is undone. After three failures it is switched off until you publish the region again.
 

@@ -343,7 +343,7 @@ test.each([
   ['when tick every="1m" { create coin in=actor }', "there is no actor"],
   ["when time at=24 { emote \"x\" }", "whole hour from 0 to 23"],
   ['when talk needs="actor.memory.x >" { say "x" }', "ends too soon"],
-  ['when talk needs="actor.skill.x > 1" { say "x" }', "not something a condition can ask about"],
+  ['when talk needs="actor.skill.x > 1" { say "x" }', 'no skill "x"'],
   ['when talk needs="actor.has(sword)" { say "x" }', 'no item "sword"'],
   ['when talk { say "{actor.secret}" }', "not something a condition can ask about"],
   ["when talk { move self to=void:x }", "in another region"],

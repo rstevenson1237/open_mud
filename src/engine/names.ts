@@ -10,7 +10,7 @@ export interface Named {
  * Finds the one thing a player means. An exact id wins, then a full name or
  * alias, then the start of any word in a name.
  */
-export function findNamed<Thing extends Named>(wanted: string, things: Thing[], nth?: number): Thing {
+export function findNamed<Thing extends Named>(wanted: string, things: Thing[], nth?: number, whenMissing = `You see nothing called "${wanted}" here.`): Thing {
   const word = fold(wanted);
   const tests: ((thing: Thing) => boolean)[] = [
     ({ id }) => id === word || id.slice(id.indexOf(":") + 1) === word,
@@ -24,7 +24,7 @@ export function findNamed<Thing extends Named>(wanted: string, things: Thing[], 
     if (matches.length) throw new PlayerError(`There are only ${matches.length} of those here.`);
   }
   const [first, second] = matches;
-  if (!first) throw new PlayerError(`You see nothing called "${wanted}" here.`);
+  if (!first) throw new PlayerError(whenMissing);
   if (second) {
     const list = matches.map(({ name }, index) => `${name} (nth=${index + 1})`).join(", ");
     throw new PlayerError(`Which one do you mean? ${list}`);
@@ -56,4 +56,10 @@ export function checkCharacterName(typed: string): string {
 /** Joins lines, and removes control characters and marks that reverse or hide text. */
 export function cleanSpeech(text: string): string {
   return text.replace(/\s+/g, " ").replace(/[\p{Cc}\u200B\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu, "").trim();
+}
+
+/** True if the words hold the phrase as whole words, in any case. */
+export function says(words: string, phrase: string): boolean {
+  const tidy = (text: string): string => ` ${fold(text).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+  return tidy(words).includes(tidy(phrase));
 }

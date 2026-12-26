@@ -1,0 +1,112 @@
+title: The Void
+art: A scatter of stars. In the middle are the words: you are here.
+text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
+text: Open regions: Emberfall.
+notice: You are a ghost: you can look and travel, but not touch or speak. To take part, type create character "Your Name". For everything else, type help.
+text: It is 9:00, in the morning.
+text: It is 9:00, in the morning. Time is stopped.
+text: Every roll is now 30.
+notice: You are now Robin.
+code: physical 40 power 40, finesse 40, resistance 40 health 28 of 28 mental 40 power 40, finesse 40, resistance 40 focus 28 of 28 social 40 power 40, finesse 40, resistance 40 composure 28 of 28
+code: physical 47 power 60, finesse 40, resistance 40 health 28 of 28 mental 40 power 40, finesse 40, resistance 40 focus 28 of 28 social 33 power 20, finesse 40, resistance 40 composure 28 of 28
+title: The Gatehouse
+text: Two squat towers hold up a gate that nobody has closed in years. Ivy has grown through the hinges. Over the arch someone has carved EMBERFALL, and under it, smaller, mind the step.
+text: Exits: north, void.
+notice: Saved the routine greet. It answers on the next beat after something sets it off.
+notice: Saved the routine careful. It answers on the next beat after something sets it off.
+code: routine greet { when enter do "say Hello, {actor.name}!" } routine careful { when round needs "self.health < 10" do defend }
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+text: Also here: Old Marta.
+title: Lamplighters' Row
+text: Narrow workshops lean together over the lane. Through each window you can see somebody bent over glass, and small careful fires.
+text: Exits: south, up.
+text: You see: Rusty Lantern, Bundle of Wicks.
+text: Also here: Tobin.
+text: Candle (Tinkering): you still need Lump of Wax.
+text: Bright Lantern (Tinkering): you still need Rusty Lantern and Bundle of Wicks.
+action: You take the Rusty Lantern.
+action: You take the Bundle of Wicks.
+text: You set to work.
+text: Time passes.
+action: You make: Night Eye.
+notice: Your Tinkering improves to 22.
+text: You are carrying: Night Eye.
+title: Night Eye
+text: It **sees** you.
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+text: Also here: Old Marta.
+speech: Old Marta says, “Take one from the broken end of the box. The workbench is up the lane.”
+title: Lamplighters' Row
+text: Narrow workshops lean together over the lane. Through each window you can see somebody bent over glass, and small careful fires.
+text: Exits: south, up.
+text: Also here: Tobin.
+text: You set to work.
+text: Time passes.
+action: You make: Candle.
+notice: Your Tinkering improves to 24.
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+text: Also here: Old Marta.
+title: The Smugglers' Cellar
+text: Low arches, wet sand, and twelve crates stacked with more care than honest people take. A lamp burns here, so somebody means to come back.
+text: Exits: up, east.
+text: Something metal glints between two crates: a strongbox.
+title: The Smugglers' Landing
+text: A plank jetty under the town, with black water moving below it. A crate serves as a desk. The planks have been lifted and laid again, more than once.
+text: Exits: west.
+text: Also here: Bram.
+speech: Bram says, “Wrong door, friend.”
+action: Robin squares up to Bram.
+speech: Bram says, “Suit yourself.”
+text: Time passes.
+action: Robin cuts at Bram. Bram loses 5 health.
+action: Bram swings at Robin. Robin loses 6 health.
+text: Your health is 22 of 28. Bram's health is steady.
+text: Time passes.
+action: Robin cuts at Bram. Bram loses 5 health.
+action: Bram swings at Robin. Robin loses 6 health.
+text: Your health is 16 of 28. Bram's health is shaken.
+text: You get ready.
+text: Time passes.
+action: Robin reasons with Bram. Bram loses 6 composure.
+action: Bram swings at Robin. Robin loses 6 health.
+text: Your health is 10 of 28. Bram's composure is steady.
+text: You put up your guard.
+text: Time passes.
+action: Robin is on guard.
+action: Bram swings at Robin. Robin loses 5 health.
+text: Your health is 5 of 28. Bram's composure is steady.
+action: Robin concedes.
+notice: Your Persuasion improves to 22.
+speech: Bram says, “Off you go, then.”
+text: You start to search.
+text: Time passes.
+text: One plank lifts too easily. Underneath, wrapped in oilcloth, is a notebook.
+notice: Your Searching improves to 22.
+code: The Gatehouse: north to Market Square, void to the void Market Square: south to The Gatehouse, north to Lamplighters' Row, east to somewhere new, west to somewhere new Lamplighters' Row: south to Market Square, up to somewhere new The Smugglers' Cellar: up to Market Square, east to The Smugglers' Landing * The Smugglers' Landing: west to The Smugglers' Cellar
+code: physical 47 power 60, finesse 40, resistance 40 health 5 of 28 mental 40 power 40, finesse 40, resistance 40 focus 28 of 28 social 33 power 20, finesse 40, resistance 40 composure 28 of 28 Skills here: Swords 20, Brawling 20, Riddles 20, Searching 22, Tinkering 24, Persuasion 22, Intimidation 20
+text: You are carrying: Night Eye, Candle, Oil Tally.
+error: There is no exit called "up" here.
+title: The Smugglers' Cellar
+text: Low arches, wet sand, and twelve crates stacked with more care than honest people take. A lamp burns here, so somebody means to come back.
+text: Exits: up, east.
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+text: Also here: Old Marta.
+title: Lamplighters' Row
+text: Narrow workshops lean together over the lane. Through each window you can see somebody bent over glass, and small careful fires.
+text: Exits: south, up.
+text: Also here: Tobin.
+title: The Watchtower
+text: The whole town fits under your hand from up here. The river bends round it like an arm. At dusk the lamps come on street by street.
+text: Exits: down.
+text: Also here: Warden Hale.
+action: You give the Oil Tally to Warden Hale.
+speech: Warden Hale says, “Bram. Well, well. The town owes you a light, Robin.”
+error: You can share out your stats in the void only.

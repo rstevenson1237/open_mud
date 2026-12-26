@@ -2,21 +2,24 @@
 // fails is undone completely, and its author is told why.
 import { hourOf, partOfDay } from "./clock.ts";
 import { PlayerError } from "./command.ts";
-import type { Content, Item, Resident } from "./content.ts";
+import { findSkill } from "./content.ts";
+import type { Item, Resident } from "./content.ts";
 import type { Message, MessageKind } from "./engine.ts";
-import { evaluate, explain, fillBlanks } from "./expression.ts";
+import { evaluate, explain, fillBlanks, readSheetPath } from "./expression.ts";
 import type { Expression, Facts, Scope, Value } from "./expression.ts";
 import { Fields } from "./fields.ts";
 import { readKdl } from "./kdl.ts";
 import { plain, readMarkup } from "./markup.ts";
-import { fold } from "./names.ts";
+import { says } from "./names.ts";
 import { readActions } from "./script.ts";
-import type { Action, Choice, Event, Scene, Trigger } from "./script.ts";
+import type { Action, Choice, Scene, Trigger } from "./script.ts";
+import { isPool, isStat, roll } from "./rules.ts";
+import type { Happening, Stage } from "./stage.ts";
 import { copyKey, itemKey, NOWHERE, residentKey, timersKey, troubleKey, waitingKey } from "./state.ts";
-import type { Draft, Waiting } from "./state.ts";
+import type { Waiting } from "./state.ts";
 import { timedTriggers, timersIn } from "./timers.ts";
 import { originalOf } from "./whereabouts.ts";
-import type { Player, Whereabouts } from "./whereabouts.ts";
+import type { Player } from "./whereabouts.ts";
 
 export const STEP_LIMIT = 500;
 /** How many scripts can set each other off, one inside another. */
@@ -27,40 +30,8 @@ const MAX_COPIES = 200;
 const MAX_MEMORIES = 100;
 const MAX_MEMORY_LENGTH = 200;
 
-/** What reactions need from the turn they are part of. */
-export interface Stage {
-  content(): Content;
-  draft: Draft;
-  where: Whereabouts;
-  /** World time. */
-  now: number;
-  /** From 0 up to 1. */
-  random(): number;
-  tell(users: string[], kind: MessageKind, parts: Message["parts"]): void;
-  /** Remembers this moment. Calling the result undoes everything since. */
-  mark(): () => void;
-  travel(user: string, to: string): void;
-  /** Adds a line to what `trace` shows. */
-  note(region: string, text: string): void;
-  tellAuthors(region: string, text: string): void;
-}
-
-export interface Happening {
-  event: Event;
-  /** The things whose triggers may react, in order. */
-  owners: string[];
-  actor?: Player;
-  /** Reactions stop if the actor is moved away from here. */
-  place?: string;
-  words?: string;
-  item?: string;
-  on?: string;
-  exit?: string;
-  signal?: string;
-}
-
 /** One script while it runs. */
-interface Run {
+export interface Run {
   key: string;
   owner: string;
   region: string;
@@ -106,6 +77,11 @@ export class Reactions {
       }
     }
     return { ran, stopped: false };
+  }
+
+  /** Runs something that is not a trigger, with the same safety. */
+  runScript(run: Run, body: Action[]): boolean {
+    return !this.isOff(run) && this.attempt(run, () => this.perform(body, run));
   }
 
   /** Runs whatever a region should have done by now, once each. */
@@ -179,13 +155,14 @@ export class Reactions {
 
   // Deciding what runs
 
-  private obstacle(trigger: Trigger, run: Run, { words = "", item, on, exit, signal }: Happening): string | undefined {
+  private obstacle(trigger: Trigger, run: Run, { words = "", item, on, exit, signal, domain }: Happening): string | undefined {
     const { match, once, chance, needs } = trigger;
     if (this.isOff(run)) return "it is switched off, because it failed too often";
     if (match && !match.some((phrase) => says(words, phrase))) return `nobody said ${match.join(" or ")}`;
     if (trigger.item && trigger.item !== (item && originalOf(item))) return `it is for ${trigger.item}`;
     if (trigger.on && trigger.on !== (on && originalOf(on))) return `it is for use on ${trigger.on}`;
     if (trigger.exit && trigger.exit !== exit) return `it is for the exit ${trigger.exit}`;
+    if (trigger.domain && trigger.domain !== domain) return `it is for a ${trigger.domain} contest`;
     if (trigger.signal && trigger.signal !== signal) return `it is for the signal ${trigger.signal}`;
     if (once && this.doneList(once, run)?.includes(this.onceKey(run))) return "it has already happened once";
     const unmet = this.unmet(needs, run);
@@ -268,11 +245,18 @@ export class Reactions {
 
   /** Carries on after a delay. Someone who has left is no longer the actor. */
   private resume(code: string, waiting: Waiting): void {
-    const { draft, where } = this.stage;
+    const { draft } = this.stage;
     draft.remove(waitingKey(code));
-    const { key, owner, region, line, words, script } = waiting;
+    const { key, owner, region, line, words } = waiting;
     const run: Run = { key, owner, region, line, words };
     if (this.isOff(run)) return;
+    if (waiting.isAutomatic) return this.stage.automatically(() => this.carryOn(waiting, run));
+    this.carryOn(waiting, run);
+  }
+
+  private carryOn(waiting: Waiting, run: Run): void {
+    const { draft, where } = this.stage;
+    const { owner, region, line, script } = waiting;
     const user = waiting.actor === undefined ? undefined : draft.character(waiting.actor)?.user;
     const actor = user === undefined ? undefined : where.player(user);
     const place = this.placeOf(run);
@@ -300,6 +284,17 @@ export class Reactions {
     return false;
   }
 
+  private rollFor({ skill: name, difficulty, ...outcomes }: Extract<Action, { type: "roll" }>, run: Run): boolean {
+    const { sheets, content, random, tell } = this.stage;
+    if (!run.actor) return false;
+    const skill = findSkill(content(), run.region, name);
+    if (!skill) throw new ScriptError(`the skill ${name} no longer exists.`);
+    const { result, teaches } = roll(sheets.ability(run.actor.id, skill), difficulty, random());
+    this.note(run, `rolled ${name} against ${difficulty}: ${result}`);
+    if (teaches) tell([run.actor.user], "notice", plain(`Your ${skill.name} improves to ${sheets.learn(run.actor.id, skill)}.`));
+    return this.perform(outcomes[result], run);
+  }
+
   private describeChain(): string {
     const names = [...new Set(this.chain)];
     return `It ran ${names.slice(0, 4).join(", then ")}${names.length > 4 ? " and others" : ""}.`;
@@ -308,7 +303,13 @@ export class Reactions {
   private do(action: Action, run: Run): boolean {
     const { stage } = this;
     switch (action.type) {
-      case "say": this.showHere(run, "speech", [{ text: `${this.ownerName(run)} says, “` }, ...this.fill(action.text, run), { text: "”" }]); break;
+      case "say": {
+        const words = this.fill(action.text, run);
+        this.showHere(run, "speech", [{ text: `${this.ownerName(run)} says, “` }, ...words, { text: "”" }]);
+        const place = this.placeOf(run);
+        if (place !== undefined) stage.notice({ event: "hear", by: run.owner, place, words: words.map(({ text }) => text).join("") });
+        break;
+      }
       case "emote": this.showHere(run, "action", [{ text: `${this.ownerName(run)} ` }, ...this.fill(action.text, run)]); break;
       case "describe":
         if (!action.toActor) this.showHere(run, "text", this.fill(action.text, run));
@@ -318,6 +319,15 @@ export class Reactions {
         if (run.actor) stage.tell([run.actor.user], "text", this.fill(action.text, run));
         return true;
       case "if": return this.perform(evaluate(action.test, this.facts(run)) ? action.then : action.otherwise, run);
+      case "roll": return this.rollFor(action, run);
+      case "harm": {
+        const id = action.who === "self" ? run.owner : run.actor?.id;
+        if (id !== undefined) stage.sheets.hurt(id, action.pool, action.by);
+        break;
+      }
+      case "conflict":
+        if (run.actor) stage.contest(run.owner, run.actor, action.domain);
+        break;
       case "each visitor":
         for (const actor of this.visitors(run)) {
           const { item: _, ...rest } = run;
@@ -373,6 +383,8 @@ export class Reactions {
     this.stage.tell(where.usersAt(from), "action", plain(`${resident.name} ${leaves}.`));
     draft.set(residentKey(resident.id), { kind: "resident", at: to });
     this.stage.tell(where.usersAt(to), "action", plain(`${resident.name} arrives.`));
+    this.stage.notice({ event: "leave", by: resident.id, place: from });
+    this.stage.notice({ event: "enter", by: resident.id, place: to });
   }
 
   private create(item: string, holder: string, run: Run): void {
@@ -425,6 +437,7 @@ export class Reactions {
     const waiting: Waiting = { kind: "waiting", at: now + delay, key, owner, region, line, script };
     if (actor) waiting.actor = actor.id;
     if (words !== undefined) waiting.words = words;
+    if (this.stage.isAutomatic()) waiting.isAutomatic = true;
     draft.set(waitingKey(draft.newCode()), waiting);
   }
 
@@ -464,6 +477,14 @@ export class Reactions {
           case "time.hour": return hourOf(now);
           case "time.part": return partOfDay(now);
           case "words": return run.words ?? null;
+        }
+        const found = readSheetPath(path);
+        if (found) {
+          const { sheets, content } = this.stage;
+          const id = found.scope === "self" ? run.owner : run.actor?.id;
+          if (id === undefined || (found.scope === "self" && !content().residents.has(id))) return null;
+          if (isPool(found.name)) return sheets.left(id, found.name);
+          return isStat(found.name) ? sheets.statsOf(id)[found.name] : sheets.levelOf(id, found.name);
         }
         const [scope, , name = ""] = path.split(".");
         return this.recall(scope as Scope, name, run);
@@ -518,12 +539,6 @@ export class Reactions {
   private note(run: Run, text: string): void {
     this.stage.note(run.region, `${nameOf(run)} ${text}`);
   }
-}
-
-/** True if the words hold the phrase as whole words, in any case. */
-export function says(words: string, phrase: string): boolean {
-  const tidy = (text: string): string => ` ${fold(text).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
-  return tidy(words).includes(tidy(phrase));
 }
 
 /** Names a script for its author, such as: old-marta when hear 1 (line 40) */

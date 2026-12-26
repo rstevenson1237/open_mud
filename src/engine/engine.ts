@@ -5,19 +5,26 @@ import type { ClientAction, EditorSave } from "./builder.ts";
 import { hourOf, nextStartOf, partOfDay, readDuration, WORLD_HOUR, worldTime } from "./clock.ts";
 import { parseCommand, PlayerError, VERBS } from "./command.ts";
 import type { Command, Verb } from "./command.ts";
-import { VOID } from "./content.ts";
+import { findSkill, skillsOf, VOID } from "./content.ts";
 import type { Art, Content, Exit, Item, Location, Region, Resident } from "./content.ts";
 import { plain, readMarkup } from "./markup.ts";
 import type { Part } from "./markup.ts";
-import { checkCharacterName, cleanSpeech, findNamed, fold } from "./names.ts";
+import { checkCharacterName, cleanSpeech, findNamed, fold, says } from "./names.ts";
 import type { Named } from "./names.ts";
 import { SLUG } from "./fields.ts";
-import { FAILURE_LIMIT, Reactions, says } from "./reactions.ts";
-import type { Happening } from "./reactions.ts";
+import { endBeat, nextBeat, requestBeat } from "./beats.ts";
+import { Contests } from "./contests.ts";
+import { Efforts } from "./efforts.ts";
+import { FAILURE_LIMIT, Reactions } from "./reactions.ts";
+import { Routines } from "./routines.ts";
+import { AVERAGE_STAT, isStat, LEAST_STAT, MOST_STAT_AT_START, POOLS, STATS, UNTRAINED } from "./rules.ts";
+import type { Domain } from "./rules.ts";
+import { Sheets, shortName } from "./sheets.ts";
+import type { Happening, Stage } from "./stage.ts";
 import { Shelf } from "./shelf.ts";
 import type { Shipped } from "./shelf.ts";
-import { applyChanges, characterKey, CLOCK_KEY, Draft, itemKey, packKey, troubleKey, userKey } from "./state.ts";
-import type { Change, Character, Clock, Records, User } from "./state.ts";
+import { applyChanges, characterKey, challengeKey, CLOCK_KEY, DICE_KEY, Draft, itemKey, packKey, queuedKey, troubleKey, userKey, visitedKey } from "./state.ts";
+import type { Change, Character, Clock, Effort, Records, User } from "./state.ts";
 import { timersIn } from "./timers.ts";
 import { regionOf, Whereabouts } from "./whereabouts.ts";
 
@@ -121,7 +128,7 @@ export class Engine {
     const time = worldTime(draft.clock(), now);
     const where = new Whereabouts(() => this.liveContent, draft, this.present);
     const awake = new Set([...this.present].map((user) => regionOf(where.placeOf(user))));
-    const due = [...awake].flatMap((region) => timersIn(region, this.liveContent, draft, time)[0]?.at ?? []);
+    const due = [...awake].flatMap((region) => [timersIn(region, this.liveContent, draft, time)[0]?.at ?? [], nextBeat(region, this.liveContent, draft) ?? []].flat());
     return due.length ? Math.max(0, Math.min(...due) - time) : undefined;
   }
 
@@ -163,7 +170,13 @@ class Turn {
   private readonly traces: ReadonlyMap<string, string[]>;
   private readonly where: Whereabouts;
   private readonly reactions: Reactions;
+  private readonly stage: Stage;
+  private readonly sheets: Sheets;
+  private readonly contests: Contests;
+  private readonly efforts: Efforts;
+  private readonly routines: Routines;
   private readonly notes: Note[] = [];
+  private isAutomatic = false;
   /** Changes only while a trigger moves somebody else. */
   private user: string;
   private readonly now: string;
@@ -185,6 +198,19 @@ class Turn {
     talk: ({ args }) => this.talk(args[0] ?? ""),
     ask: ({ args, text }) => this.ask(args[0] ?? "", text ?? ""),
     choose: ({ args }) => this.choose(args[0] ?? ""),
+    attack: ({ args, text }) => this.contest("physical", args[0], text),
+    argue: ({ args, text }) => this.contest("social", args[0], text),
+    outwit: ({ args, text }) => this.contest("mental", args[0], text),
+    defend: () => this.defend(),
+    concede: () => this.concede(),
+    accept: () => this.accept(),
+    search: () => this.queueEffort({ type: "search" }, "You start to search."),
+    recipes: () => this.listRecipes(),
+    craft: ({ args, fields }) => this.craft(args[0] ?? "", fields),
+    stats: ({ values }) => this.showStats(values),
+    map: () => this.showMap(),
+    routine: ({ args, fields }) => this.routine(args[0], args[1], fields),
+    dice: ({ args }) => this.fixDice(args[0] ?? ""),
     time: ({ args }) => this.time(args[0]),
     wait: ({ args }) => this.wait(args[0] ?? ""),
     trace: ({ args }) => this.trace(args[0]),
@@ -207,12 +233,17 @@ class Turn {
     this.now = now;
     this.where = new Whereabouts(() => this.content, draft, present);
     const worldNow = (): number => worldTime(draft.clock(), now);
-    this.reactions = new Reactions({
+    this.sheets = new Sheets(() => this.content, draft, worldNow);
+    this.stage = {
       content: () => this.content,
       draft,
       where: this.where,
       get now() { return worldNow(); },
-      random: options.random ?? Math.random,
+      sheets: this.sheets,
+      random: () => {
+        const fixed = draft.dice()?.fixed;
+        return fixed === undefined ? (options.random ?? Math.random)() : (fixed - 1) / 100;
+      },
       tell: (users, kind, parts) => { for (const to of users) this.messages.push({ to, kind, parts }); },
       mark: () => {
         const undo = draft.mark();
@@ -222,12 +253,24 @@ class Turn {
           this.messages.length = length;
         };
       },
-      travel: (traveller, to) => this.as(traveller, () => this.travel(to, "is gone")),
+      travel: (traveller, to, departure = "is gone") => this.as(traveller, () => this.travel(to, departure)),
+      isAutomatic: () => this.isAutomatic,
+      automatically: (act) => this.automatically(act),
+      notice: (notice) => this.routines.notice(notice),
+      react: (timing, happening) => this.reactions.run(timing, happening),
+      contest: (resident, player, domain) => {
+        const isReady = !draft.engaged(resident) && !draft.engaged(player.id) && this.sheets.left(resident, POOLS[domain]) > 0;
+        if (isReady) this.contests.engage(resident, player.id, domain);
+      },
       note: (region, text) => { this.notes.push({ region, text }); },
       tellAuthors: (region, text) => {
         for (const to of present) if (this.isAuthor(to, region)) this.messages.push({ to, kind: "notice", parts: plain(text) });
       },
-    });
+    };
+    this.reactions = new Reactions(this.stage);
+    this.contests = new Contests(this.stage);
+    this.efforts = new Efforts(this.stage, this.reactions);
+    this.routines = new Routines(this.stage);
   }
 
   obey(command: Command): void {
@@ -286,14 +329,71 @@ class Turn {
     }
   }
 
+  private automatically(act: () => void): void {
+    const before = this.isAutomatic;
+    this.isAutomatic = true;
+    try {
+      act();
+    } finally {
+      this.isAutomatic = before;
+    }
+  }
+
   passTime(): void {
-    for (const region of new Set([...this.present].map((user) => regionOf(this.place(user))))) this.reactions.catchUp(region);
+    for (const region of new Set([...this.present].map((user) => regionOf(this.place(user))))) this.catchUp(region);
+  }
+
+  private catchUp(region: string): void {
+    this.reactions.catchUp(region);
+    const next = nextBeat(region, this.content, this.draft);
+    if (next !== undefined && next <= this.stage.now) this.beat(region);
+  }
+
+  /** Everything in a region that was waiting for the beat happens now. */
+  private beat(region: string): void {
+    const { draft } = this;
+    for (const [id, side] of draft.engagedIn(region)) {
+      const player = side.isChosen ? undefined : this.presentPlayer(id);
+      const line = player && this.routines.moveFor(player, side.foe);
+      if (player && line) this.answer(player.user, line);
+    }
+    for (const [id, { replies, effort }] of draft.queuedIn(region)) {
+      draft.remove(queuedKey(id));
+      const player = this.presentPlayer(id);
+      if (!player || regionOf(this.place(player.user)) !== region) continue;
+      for (const { line } of replies) this.answer(player.user, line);
+      if (effort) this.attemptFor(player.user, () => this.efforts.carryOut(effort, player));
+    }
+    this.contests.resolve(region);
+    endBeat(this.stage, region);
+  }
+
+  private presentPlayer(id: string): (Named & Character) | undefined {
+    const user = this.draft.character(id)?.user;
+    const player = user !== undefined && this.present.has(user) ? this.character(user) : undefined;
+    return player?.id === id ? player : undefined;
+  }
+
+  /** Does what a saved routine says, as its player. */
+  private answer(user: string, line: string): void {
+    this.attemptFor(user, () => this.automatically(() => this.obey(parseCommand(line))));
+  }
+
+  private attemptFor(user: string, act: () => void): void {
+    this.as(user, () => {
+      try {
+        act();
+      } catch (error) {
+        if (!(error instanceof PlayerError)) throw error;
+        this.tell("error", plain(error.message));
+      }
+    });
   }
 
   arrive(): void {
     const isNew = !this.draft.user(this.user);
     if (isNew) this.draft.set(userKey(this.user), { kind: "user", ghostAt: VOID });
-    this.reactions.catchUp(regionOf(this.place()));
+    this.catchUp(regionOf(this.place()));
     this.lookAround();
     if (isNew) {
       this.tell("notice", [
@@ -371,10 +471,11 @@ class Turn {
   }
 
   private lookAt(wanted: string, nth?: number): void {
-    const found = findNamed<Named & Partial<Item>>(wanted, [...this.thingsHere(), ...this.othersHere().map(({ id, name }) => ({ id, name }))], nth);
+    const found = findNamed<Named & Partial<Pick<Item, "description" | "isPlain">>>(wanted, [...this.thingsHere(), ...this.othersHere().map(({ id, name }) => ({ id, name }))], nth);
     this.perform({ event: "look", owners: [found.id] }, () => {
       this.tell("title", plain(found.name));
-      this.tell("text", found.description ? readMarkup(found.description, regionOf(found.id)) : plain("Another traveller."));
+      if (found.isPlain && found.description) this.tell("text", plain(found.description));
+      else this.tell("text", found.description ? readMarkup(found.description, regionOf(found.id)) : plain("Another traveller."));
     });
   }
 
@@ -429,7 +530,7 @@ class Turn {
     this.shelf.retireItems(before, this.content);
     // Its author may have mended what went wrong.
     for (const [trigger] of this.draft.troubles(region)) this.draft.remove(troubleKey(trigger));
-    if (this.where.usersIn(region).length) this.reactions.catchUp(region);
+    if (this.where.usersIn(region).length) this.catchUp(region);
     for (const user of this.present) {
       if (user !== this.user && regionOf(this.place(user)) === region) this.messages.push({ to: user, kind: "notice", parts: plain("The region around you has changed.") });
     }
@@ -459,29 +560,48 @@ class Turn {
   }
 
   private travel(to: string, departure: string, exit?: string): void {
+    const leaver = this.character();
+    if (leaver) this.contests.concede(leaver);
     const from = this.place();
     // A region where nobody was may have been asleep.
-    if (regionOf(to) !== regionOf(from)) this.reactions.catchUp(regionOf(to));
+    if (regionOf(to) !== regionOf(from)) this.catchUp(regionOf(to));
     const self = this.character();
     if (self) this.tellOthers(from, "action", `${self.name} ${departure}.`);
-    if (self) this.moveCharacter(self, to);
-    else this.updateUser({ ghostAt: to });
+    if (self) {
+      this.draft.remove(queuedKey(self.id));
+      this.draft.remove(challengeKey(self.id));
+      this.moveCharacter(self, to);
+    } else this.updateUser({ ghostAt: to });
     if (self) this.tellOthers(to, "action", `${self.name} arrives.`);
     this.lookAround();
     this.leaving(to, exit, "when", from);
+    const arrived = this.character();
+    if (arrived) {
+      this.stage.notice({ event: "leave", by: arrived.id, place: from });
+      this.stage.notice({ event: "enter", by: arrived.id, place: to });
+    }
     if (this.place() === to) this.entering(from, exit);
   }
 
   /** Crossing into another region rests this version and wakes the one that belongs there. */
   private moveCharacter(self: Named & Character, to: string): void {
     const region = regionOf(to);
-    if (region === self.region) return this.saveCharacter(self.id, { ...self, at: to });
+    if (region === self.region) {
+      this.saveCharacter(self.id, { ...self, at: to });
+      return this.rememberPlace(self.id, to);
+    }
 
     this.saveCharacter(self.id, { ...self, awake: false });
     const existing = this.draft.characters().find(([, other]) => other.self === self.self && other.region === region);
     const id = existing?.[0] ?? `${region}:${slugOf(self.id)}@${this.draft.newCode()}`;
     this.saveCharacter(id, { ...self, region, at: to, awake: true });
     this.updateUser({ character: id });
+    this.rememberPlace(id, to);
+  }
+
+  private rememberPlace(character: string, place: string): void {
+    const places = this.draft.visited(character);
+    if (place !== VOID && !places.includes(place)) this.draft.set(visitedKey(character), { kind: "visited", places: [...places, place] });
   }
 
   // Items
@@ -522,6 +642,7 @@ class Turn {
       this.tellOthers(this.place(), "action", `${self.name} gives the ${item.name} to ${receiver.name}.`);
       told = this.messages.slice(length);
     });
+    if (told.length && !isResident) this.stage.notice({ event: "give", by: self.id, to: receiver.id, place: this.place() });
     if (!isResident || ran || !told.length) return;
     this.draft.set(itemKey(item.id), { kind: "item", at: self.id });
     for (const message of told) this.messages.splice(this.messages.indexOf(message), 1);
@@ -551,6 +672,7 @@ class Turn {
       this.perform({ event: "hear", owners: [regionOf(this.place()), ...this.reactorsAt(this.place())], words }, () => {
         this.tell(kind, plain(`You say, “${words}”`));
         this.tellOthers(this.place(), kind, `${self.name} says, “${words}”`);
+        this.stage.notice({ event: "hear", by: self.id, place: this.place(), words });
       });
     } else {
       this.tell(kind, plain(`${self.name} ${words}`));
@@ -605,7 +727,175 @@ class Turn {
     return this.where.whereResident(resident) !== this.place();
   }
 
+  // Contests
+
+  /** Starts a contest, or chooses the next move in one. */
+  private contest(domain: Domain, wanted: string | undefined, wish: string | undefined): void {
+    const self = this.mustTakePart();
+    const skill = wish === undefined ? undefined : this.contestSkill(wish, domain);
+    const current = this.draft.engaged(self.id);
+    const foe = wanted === undefined ? current?.foe : findNamed<Named>(wanted, [...this.residentsHere(), ...this.othersHere()]).id;
+    if (foe === undefined) throw new PlayerError("Say who, such as: attack bram");
+    const resident = this.content.residents.get(foe);
+    const name = this.where.nameOf(foe);
+    if (resident && !resident.contests.includes(domain)) throw new PlayerError(`${name} will not be drawn into that.`);
+    if (current?.foe === foe) {
+      this.contests.choose(self.id, { domain, skill, isDefending: false });
+      return this.tell("text", plain("You get ready."));
+    }
+    if (current) throw new PlayerError(`You are busy with ${this.where.nameOf(current.foe)}. Finish that, or concede.`);
+    const pool = POOLS[domain];
+    if (this.sheets.left(self.id, pool) <= 0) throw new PlayerError(`You have no ${pool} left. It comes back with rest.`);
+    if (this.sheets.left(foe, pool) <= 0) throw new PlayerError(`${name} has had enough for now.`);
+    if (!resident) return this.challenge(self, foe, domain, skill);
+    this.perform({ event: "conflict", owners: [foe, this.place()], domain }, () => this.begin(self.id, foe, domain, skill));
+  }
+
+  private begin(id: string, foe: string, domain: Domain, skill: string | undefined): void {
+    const opening = { physical: "squares up to", mental: "sets out to outwit", social: "starts an argument with" }[domain];
+    for (const user of this.usersAt(this.place())) this.messages.push({ to: user, kind: "action", parts: plain(`${this.where.nameOf(id)} ${opening} ${this.where.nameOf(foe)}.`) });
+    this.contests.engage(id, foe, domain, skill);
+  }
+
+  private contestSkill(wanted: string, domain: Domain): string {
+    const skill = findNamed(wanted, skillsOf(this.content, regionOf(this.place())), undefined, `You know no skill called "${wanted}" here.`);
+    if (!skill.attack || !skill.stat.startsWith(domain)) throw new PlayerError(`${skill.name} is no use for that.`);
+    return shortName(skill);
+  }
+
+  /** Players only face each other when both agree. */
+  private challenge(self: Named & Character, foe: string, domain: Domain, skill: string | undefined): void {
+    const to = this.draft.character(foe)!.user;
+    this.draft.set(challengeKey(foe), { kind: "challenge", from: self.id, domain, ...(skill !== undefined && { skill }) });
+    const what = { physical: "a fight", mental: "a contest of wits", social: "an argument" }[domain];
+    this.tell("text", plain(`You offer ${this.where.nameOf(foe)} ${what}. It starts if they accept.`));
+    this.messages.push({ to, kind: "notice", parts: [{ text: `${self.name} offers you ${what}. Type ` }, { text: "accept", command: "accept" }, { text: " to begin, or ignore it." }] });
+  }
+
+  private accept(): void {
+    const self = this.mustTakePart();
+    const record = this.draft.get(challengeKey(self.id));
+    this.draft.remove(challengeKey(self.id));
+    if (record?.kind !== "challenge" || this.where.locationOf(record.from) !== this.place() || !this.presentPlayer(record.from)) throw new PlayerError("Nobody here is waiting for your answer.");
+    if (this.draft.engaged(self.id) || this.draft.engaged(record.from)) throw new PlayerError("One of you is already busy.");
+    this.begin(record.from, self.id, record.domain, record.skill);
+  }
+
+  private defend(): void {
+    const self = this.mustTakePart();
+    const side = this.draft.engaged(self.id);
+    if (!side) throw new PlayerError("You are not in a contest.");
+    this.contests.choose(self.id, { ...side, isDefending: true });
+    this.tell("text", plain("You put up your guard."));
+  }
+
+  private concede(): void {
+    const self = this.mustTakePart();
+    if (!this.draft.engaged(self.id)) throw new PlayerError("You are not in a contest.");
+    this.contests.concede(self);
+  }
+
+  // Skills, searching and crafting
+
+  private queueEffort(effort: Effort, reply: string): void {
+    const self = this.mustTakePart();
+    if (this.draft.engaged(self.id)) throw new PlayerError("You are too busy for that. Finish the contest, or concede.");
+    const region = regionOf(this.place());
+    const replies = this.draft.queued(self.id)?.replies ?? [];
+    this.draft.set(queuedKey(self.id), { kind: "queued", region, replies, effort });
+    requestBeat(this.stage, region);
+    this.tell("text", plain(reply));
+  }
+
+  private craft(wanted: string, fields: Command["fields"]): void {
+    const self = this.mustTakePart();
+    const recipe = findNamed(wanted, this.efforts.recipesFor(regionOf(this.place())), undefined, `You know no recipe called "${wanted}" here. Type recipes for a list.`);
+    const words = new Map(fields.map(({ name, args }) => [name, String(args[0] ?? "")]));
+    if ([...words.keys()].some((name) => name !== "name" && name !== "description")) throw new PlayerError('You can choose the name and description, such as: craft lantern { name "Night Eye" }');
+    this.queueEffort(this.efforts.prepare(recipe, self, words.get("name"), words.get("description")), "You set to work.");
+  }
+
+  private listRecipes(): void {
+    const self = this.mustTakePart();
+    const recipes = this.efforts.recipesFor(regionOf(this.place()));
+    if (!recipes.length) return this.tell("text", plain("Nobody here has any recipes."));
+    for (const recipe of recipes) {
+      const missing = this.efforts.missing(recipe, self);
+      const skill = findSkill(this.content, recipe.region, recipe.skill)?.name ?? recipe.skill;
+      this.tell("text", [{ text: recipe.name, command: `craft ${shortId(recipe.id)}` }, { text: ` (${skill}): ${missing.length ? `you still need ${missing.join(" and ")}` : "you have all you need"}.` }]);
+    }
+  }
+
+  private showStats(changes: Map<string, number> | undefined): void {
+    const self = this.mustTakePart();
+    if (changes) this.shareOutStats(self, changes);
+    const stats = this.sheets.statsOf(self.id);
+    const rows = (["physical", "mental", "social"] as const).map((domain) => {
+      const [power, finesse, resistance] = [stats[`${domain}.power`], stats[`${domain}.finesse`], stats[`${domain}.resistance`]];
+      const pool = POOLS[domain];
+      return `${domain.padEnd(9)} ${String(Math.round((power + finesse + resistance) / 3)).padStart(3)}   power ${power}, finesse ${finesse}, resistance ${resistance}   ${pool} ${this.sheets.left(self.id, pool)} of ${this.sheets.size(self.id, pool)}`;
+    });
+    const skills = skillsOf(this.content, regionOf(this.place())).map((skill) => `${skill.name} ${this.sheets.learnedLevel(self.id, skill) ?? UNTRAINED}`);
+    this.tell("code", plain([...rows, ...(skills.length ? ["", `Skills here: ${skills.join(", ")}`] : [])].join("\n")));
+  }
+
+  /** New characters can move points between stats, until they have learned something. */
+  private shareOutStats(self: Named & Character, changes: Map<string, number>): void {
+    if (this.place() !== VOID) throw new PlayerError("You can share out your stats in the void only.");
+    if (Object.keys(this.sheets.sheet(self.id).skills).length) throw new PlayerError(`${self.name} has begun to learn, so the stats are settled.`);
+    const stats = { ...this.sheets.statsOf(self.id) };
+    for (const [name, value] of changes) {
+      if (!isStat(name)) throw new PlayerError(`"${name}" is not a stat. Use ${STATS.join(", ")}.`);
+      if (!Number.isInteger(value) || value < LEAST_STAT || value > MOST_STAT_AT_START) throw new PlayerError(`Each stat begins from ${LEAST_STAT} to ${MOST_STAT_AT_START}.`);
+      stats[name] = value;
+    }
+    const total = Object.values(stats).reduce((sum, value) => sum + value, 0);
+    const most = AVERAGE_STAT * STATS.length;
+    if (total > most) throw new PlayerError(`That adds up to ${total}. Lower others until the total is ${most} or less.`);
+    this.sheets.setStats(self.id, stats);
+  }
+
+  private showMap(): void {
+    const self = this.mustTakePart();
+    const known = this.draft.visited(self.id).flatMap((id) => this.content.locations.get(id) ?? []);
+    if (!known.length) return this.tell("text", plain("You have not been anywhere here yet."));
+    const lines = known.map((location) => {
+      const exits = this.visibleExits(location).map(({ name, to }) => `${name} to ${to === VOID ? "the void" : known.some(({ id }) => id === to) ? this.content.locations.get(to)!.name : "somewhere new"}`);
+      return `${location.id === this.place() ? "* " : "  "}${location.name}: ${exits.join(", ") || "no way out that you know"}`;
+    });
+    this.tell("code", plain(lines.join("\n")));
+  }
+
+  // Routines
+
+  private routine(name: string | undefined, change: string | undefined, fields: Command["fields"]): void {
+    const self = this.mustTakePart();
+    if (name !== undefined && fields.length) {
+      this.routines.save(self, name, fields);
+      return this.tell("notice", plain(`Saved the routine ${name}. It answers on the next beat after something sets it off.`));
+    }
+    if (name !== undefined && change !== undefined) {
+      if (change !== "on" && change !== "off" && change !== "remove") throw new PlayerError(`Use on, off or remove, such as: routine ${name} off`);
+      this.routines.change(self, name, change);
+      return this.tell("notice", plain(change === "remove" ? `Removed the routine ${name}.` : `The routine ${name} is ${change}.`));
+    }
+    const shown = this.routines.list(self).filter((routine) => name === undefined || routine.name === name);
+    if (!shown.length) return this.tell("text", plain(`You have no ${name === undefined ? "routines yet" : `routine called "${name}"`}. Try: ${VERBS.routine.example}`));
+    this.tell("code", plain(shown.map(({ name: known, script, isOn }) => `routine ${known} {${isOn ? "" : " // off"}\n${script.replace(/^/gm, "  ")}\n}`).join("\n")));
+  }
+
   // Time
+
+  private fixDice(typed: string): void {
+    if (!this.isRoot()) throw new PlayerError("Only an administrator can fix the dice.");
+    if (typed === "free") {
+      this.draft.remove(DICE_KEY);
+      return this.tell("text", plain("The dice roll freely."));
+    }
+    if (!/^([1-9]\d?|100)$/.test(typed)) throw new PlayerError("Use a number from 1 to 100, or free. Low rolls succeed.");
+    this.draft.set(DICE_KEY, { kind: "dice", fixed: Number(typed) });
+    this.tell("text", plain(`Every roll is now ${typed}.`));
+  }
 
   private time(change: string | undefined): void {
     const now = worldTime(this.draft.clock(), this.now);
@@ -677,9 +967,11 @@ class Turn {
     const mine = this.myCharacters().map(([id, character]) => ({ id, name: character.name, character }));
     const chosen = findNamed(wanted, mine);
     if (chosen.character.self === this.character()?.self) throw new PlayerError(`You are already ${chosen.name}.`);
+    const before = this.character();
+    if (before) this.contests.concede(before);
     this.fadeAway();
     this.updateUser({ character: chosen.id });
-    this.reactions.catchUp(regionOf(this.place()));
+    this.catchUp(regionOf(this.place()));
     this.tell("notice", plain(`You are now ${chosen.name}.`));
     this.tellOthers(this.place(), "action", `${chosen.name} appears.`);
     this.lookAround();
@@ -827,6 +1119,10 @@ class Turn {
 
 function slugOf(id: string): string {
   return id.slice(id.indexOf(":") + 1).split("@")[0] ?? id;
+}
+
+function shortId(id: string): string {
+  return id.slice(id.indexOf(":") + 1);
 }
 
 function lookLink({ name }: Named): Part {

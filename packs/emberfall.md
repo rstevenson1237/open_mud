@@ -1,7 +1,7 @@
 # Emberfall
 
 A small river town that makes its living from lamps. It is the first region,
-and shows what content can do before skills and conflict arrive.
+and shows what content can do.
 
 The cellar is hidden from the exit list. The fountain and the ledger both hint
 at it. Old Marta will show the way to anyone who asks and has either read the
@@ -10,14 +10,20 @@ ledger or earned the warden's token.
 The brass key by the river can go one of two ways: back to the warden, who
 trusts whoever returns it, or into the strongbox in the cellar.
 
+Warden Hale also wants proof of who moves lamp oil by night. The tally can be
+won from Bram in a fight or an argument, or found by searching the landing.
+
 ```kdl
-pack emberfall version="0.2.0" format=1
+pack emberfall version="0.3.0" format=1 {
+  uses classic-fantasy
+}
 
 region emberfall {
   name "Emberfall"
   genre fantasy
   visibility public
   entrance gatehouse
+  setback watchtower
   description "A river town of lamp makers, where the streets are never quite dark."
 }
 ```
@@ -180,6 +186,26 @@ location smugglers-cellar {
     Low arches, wet sand, and [twelve crates]{.stone} stacked with more care than honest people take. A lamp burns here, so somebody means to come back.
     """
   exit up to=market-square
+  exit east to=smugglers-landing
+}
+
+location smugglers-landing {
+  name "The Smugglers' Landing"
+  description """
+    A plank jetty under the town, with black water moving below it. A crate serves as a desk. The planks have been lifted and laid again, more than once.
+    """
+  exit west to=smugglers-cellar
+  discovery loose-plank skill=searching difficulty=35 {
+    describe "One plank lifts too easily. Underneath, wrapped in oilcloth, is a notebook." to=actor
+    if "not actor.has(oil-tally)" { create oil-tally in=actor }
+  }
+}
+
+item oil-tally {
+  name "Oil Tally"
+  alias tally notebook
+  tags paper
+  description "Dates, crates and initials, in a careful hand. Every third line is signed [B]{.ink}. The warden will want this."
 }
 
 item strongbox {
@@ -209,6 +235,65 @@ item smugglers-seal {
   alias seal
   tags wax
   description "A fish with a lamp in its mouth. Somebody in town will know whose it is, and will wish you did not."
+}
+```
+
+## Making things
+
+```kdl
+item workbench {
+  name "Workbench"
+  alias bench
+  tags wood workbench
+  fixed
+  description "Scarred, waxed and scorched, and free for anyone to use. Type [recipes](cmd:\"recipes\") to see what you could make."
+  in lamplighters-row
+}
+
+item wick-bundle {
+  name "Bundle of Wicks"
+  alias wicks wick
+  tags cotton
+  description "Plaited cotton, cut long."
+  in lamplighters-row
+}
+
+item wax-lump {
+  name "Lump of Wax"
+  alias wax
+  tags wax
+  description "It still smells of the hive."
+}
+
+item candle {
+  name "Candle"
+  tags light wax
+  description "It leans a little."
+}
+
+item bright-lantern {
+  name "Bright Lantern"
+  alias lamp lantern
+  tags light metal
+  description "The same old frame, with a flame that has nothing to apologise for."
+}
+
+recipe candle-making {
+  name "Candle"
+  skill tinkering difficulty=20
+  needs wax-lump
+  station tag=workbench
+  makes candle
+}
+
+recipe bright-lantern-recipe {
+  name "Bright Lantern"
+  skill tinkering difficulty=35
+  needs rusty-lantern
+  needs wick-bundle
+  station tag=workbench
+  makes bright-lantern
+  open
 }
 ```
 
@@ -249,6 +334,16 @@ scene lamp-talk {
   topic "the lamps"
   do {
     say "Tobin lights them at six in the evening and snuffs them at six in the morning. You could set a clock by him, if anyone here owned one."
+  }
+}
+
+scene wax-talk {
+  with old-marta
+  topic "a lump of wax"
+  needs "not actor.has(wax-lump)"
+  do {
+    say "Take one from the broken end of the box. The workbench is up the lane."
+    create wax-lump in=actor
   }
 }
 
@@ -307,6 +402,59 @@ character warden-hale {
     set actor.memory.returned-key #true
     create wardens-token in=actor
   }
+  when give item=oil-tally {
+    if "actor.memory.oil-solved" { say "Another copy? They are tidier than I thought." }
+    else {
+      say "Bram. Well, well. The town owes you a light, {actor.name}."
+      set actor.memory.oil-solved #true
+      create wardens-lamp in=actor
+    }
+  }
+}
+
+scene oil-talk {
+  with warden-hale
+  topic "the missing oil"
+  needs "not actor.memory.oil-solved"
+  do {
+    say "Lamp oil leaves this town by night, and nobody saw it go. Somebody will have written it down. Somebody always does. Bring me that, and I will not ask how you got it."
+  }
+}
+
+item wardens-lamp {
+  name "Warden's Lamp"
+  alias lamp
+  tags light metal
+  description "Your name is scratched on the base, below eleven others."
+}
+
+character bram {
+  name "Bram"
+  tags human smuggler
+  description "He is built like the crates he carries, and just as talkative. A notebook sticks out of his coat."
+  in smugglers-landing
+  stats physical=40 social=35 social.resistance=30
+  skills brawling=25 persuasion=25
+  contests physical social
+  when enter once=actor {
+    say "Wrong door, friend."
+  }
+  when talk {
+    say "I carry things. I do not talk about things."
+  }
+  when hear match="oil, tally, notebook" {
+    emote "pushes the notebook deeper into his coat."
+  }
+  when conflict kind=physical { say "Suit yourself." }
+  when defeat kind=physical {
+    say "Enough! Take the cursed book."
+    if "not actor.has(oil-tally)" { create oil-tally in=actor }
+  }
+  when defeat kind=social {
+    say "All right, all right. I only ever carried it. Here, the tally. Leave my name out."
+    if "not actor.has(oil-tally)" { create oil-tally in=actor }
+  }
+  when victory { say "Off you go, then." }
 }
 
 item wardens-token {
@@ -322,6 +470,11 @@ character moth {
   tags animal
   description "A grey cat with one white foot. The library is hers. The rest of the town is under review."
   in old-library
+  stats mental=35
+  skills riddles=25
+  contests mental
+  when defeat { emote "yawns, which is as close to losing as she comes." }
+  when victory { emote "washes one paw, victorious." }
   when tick every="7m" {
     if "here(old-marta)" { move self to=old-library }
     else { move self to=market-square }

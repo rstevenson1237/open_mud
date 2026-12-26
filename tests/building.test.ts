@@ -164,6 +164,16 @@ describe("the editor", () => {
   });
 });
 
+test("a world saved by stage 3 still opens, with its story and characters", async () => {
+  const records = readBackup(await readFile(new URL("./sessions/stage-3-backup.json", import.meta.url), "utf8"));
+  const old = new TestWorld({ shipped, root: "you" }, records);
+  old.connect("you");
+  expect(old.read("you", "inventory")).toContain("Warden's Token");
+  expect(old.read("you", "stats")).toContain("physical 40");
+  expect(old.read("you", "time")).toContain("Time is stopped");
+  expect(old.read("you", "south", "look")).toContain("Exits: south, north, east, west, cellar.");
+});
+
 test("a world saved by stage 2 still opens, with its homes and changed regions", async () => {
   const records = readBackup(await readFile(new URL("./sessions/stage-2-backup.json", import.meta.url), "utf8"));
   const old = new TestWorld({ shipped, root: "you" }, records);

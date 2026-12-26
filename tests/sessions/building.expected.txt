@@ -11,7 +11,7 @@ notice: This home is yours to build in. Try: dig north garden, then publish. Typ
 notice: Dug north to garden, with a way south (draft of home-2). Type publish to make it live.
 notice: Created the item stone-bench (draft of home-2). Type publish to make it live.
 code: location garden { name Garden description "Nobody has described this yet." exit south to=hearth }
-code: + 22 exit north to=garden + 23 } + 24 ``` + 25 + 26 ```kdl + 27 location garden { + 28 name Garden + 29 description "Nobody has described this yet." + 30 exit south to=hearth + 31 } + 32 ``` + 33 + 34 ```kdl + 35 item stone-bench { + 36 name "Stone Bench" + 37 fixed + 38 description "Cold, but *yours*." + 39 in garden
+code: + 24 exit north to=garden + 25 } + 26 ``` + 27 + 28 ```kdl + 29 location garden { + 30 name Garden + 31 description "Nobody has described this yet." + 32 exit south to=hearth + 33 } + 34 ``` + 35 + 36 ```kdl + 37 item stone-bench { + 38 name "Stone Bench" + 39 fixed + 40 description "Cold, but *yours*." + 41 in garden
 error: There is no exit called "north" here.
 notice: Published home-2, version 2. Type undo home-2 to go back.
 title: Garden
@@ -21,8 +21,8 @@ title: Stone Bench
 text: Cold, but yours.
 notice: Changed stone-bench (draft of home-2). Type publish to make it live.
 notice: Changed garden (draft of home-2). The draft has a mistake: type check.
-code: line 31: The exit "north" leads to "nowhere", which does not exist.
-error: home-2 cannot be published yet. line 31: The exit "north" leads to "nowhere", which does not exist.
+code: line 33: The exit "north" leads to "nowhere", which does not exist.
+error: home-2 cannot be published yet. line 33: The exit "north" leads to "nowhere", which does not exist.
 notice: Changed garden (draft of home-2). Type publish to make it live.
 notice: Published home-2, version 3. Type undo home-2 to go back.
 title: The Garden
