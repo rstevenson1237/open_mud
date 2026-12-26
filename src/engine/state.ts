@@ -7,9 +7,10 @@ import { DOMAINS } from "./rules.ts";
 /**
  * Format 1 had no packs, versions, retired items or homes. Format 2 had no
  * clock, memory, timers, copies or moved residents. Format 3 had no sheets,
- * harm, contests, queued actions or routines. All still read as they are.
+ * harm, contests, queued actions or routines. Format 4 had no crossings.
+ * All still read as they are.
  */
-export const SAVE_FORMAT = 4;
+export const SAVE_FORMAT = 5;
 
 /** Where things go when a trigger removes them. */
 export const NOWHERE = "nowhere";
@@ -55,6 +56,15 @@ export interface Copy {
   /** Given by the player who made it, and always shown as plain text. */
   name?: string;
   description?: string;
+}
+
+/**
+ * A copy that stands in for an item from another region. The original is
+ * nowhere until the copy crosses back, so there is only ever one to use.
+ */
+export interface Crossing {
+  kind: "crossing";
+  original: string;
 }
 
 /** One of the world's own characters, away from where its content put it. */
@@ -220,7 +230,7 @@ export interface Counter {
 }
 
 export type StateRecord = User | Character | MovedItem | Pack | Version | RetiredItem | Counter
-  | Copy | MovedResident | Memory | Timers | Waiting | Trouble | Clock
+  | Copy | Crossing | MovedResident | Memory | Timers | Waiting | Trouble | Clock
   | Sheet | Harm | Engaged | Queued | Challenge | Beat | Routines | Visited | Dice;
 export type Records = Map<string, StateRecord>;
 
@@ -237,6 +247,7 @@ export const packKey = (id: string): string => `pack/${id}`;
 export const versionKey = (id: string, version: number): string => `version/${id}/${version}`;
 export const retiredKey = (id: string): string => `retired/${id}`;
 export const copyKey = (id: string): string => `copy/${id}`;
+export const crossingKey = (id: string): string => `crossing/${id}`;
 export const residentKey = (id: string): string => `resident/${id}`;
 export const memoryKey = (id: string): string => `memory/${id}`;
 export const timersKey = (region: string): string => `timers/${region}`;
@@ -320,6 +331,33 @@ export class Draft {
   version(id: string, version: number): Version | undefined {
     const record = this.get(versionKey(id, version));
     return record?.kind === "version" ? record : undefined;
+  }
+
+  /** The item that this one stands in for. */
+  originalBehind(id: string): string | undefined {
+    const record = this.get(crossingKey(id));
+    return record?.kind === "crossing" ? record.original : undefined;
+  }
+
+  /** Every item that stands in for another, with the one behind it. */
+  crossings(): [standIn: string, original: string][] {
+    return this.withPrefix("crossing/").flatMap(([id, record]) => (record.kind === "crossing" ? [[id, record.original]] : []));
+  }
+
+  /** Uses an item up. Whatever it stood in for goes with it. */
+  destroyItem(id: string): void {
+    const original = this.originalBehind(id);
+    this.forgetStandIn(id);
+    if (original !== undefined) this.destroyItem(original);
+    else if (!id.includes("@")) this.set(itemKey(id), { kind: "item", at: NOWHERE });
+  }
+
+  /** Removes a copy, and leaves whatever it stood in for alone. */
+  forgetStandIn(id: string): void {
+    if (this.get(crossingKey(id))) this.remove(crossingKey(id));
+    if (!id.includes("@")) return;
+    this.remove(copyKey(id));
+    this.remove(itemKey(id));
   }
 
   memory(id: string): Memory {
@@ -475,6 +513,7 @@ function cleanLivingRecord(key: string, value: Record<string, unknown>): [string
     if (text(description)) clean.description = description as string;
     return [key, clean];
   }
+  if (kind === "crossing" && key.startsWith("crossing/") && text(value.original)) return [key, { kind, original: value.original as string }];
   if (kind === "resident" && key.startsWith("resident/") && text(at)) return [key, { kind, at: at as string }];
   if (kind === "memory" && key.startsWith("memory/") && isRecordOf(values, "string", "number", "boolean") && isListOfText(done) && isListOfText(revealed)) {
     const clean: Memory = { kind, values: { ...(values as Memory["values"]) }, done: [...done], revealed: [...revealed] };
@@ -581,6 +620,7 @@ function linksAreWhole(records: Records): boolean {
       const character = records.get(characterKey(record.character));
       return character?.kind === "character" && userKey(character.user) === key && character.awake;
     }
+    if (record.kind === "crossing") return records.has(copyKey(key.slice("crossing/".length)));
     if (record.kind === "pack") return record.live === 0 || records.has(versionKey(key.slice("pack/".length), record.live));
     return record.kind !== "character" || records.has(userKey(record.user));
   });

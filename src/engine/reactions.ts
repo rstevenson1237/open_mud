@@ -15,7 +15,7 @@ import { readActions } from "./script.ts";
 import type { Action, Choice, Scene, Trigger } from "./script.ts";
 import { isPool, isStat, roll } from "./rules.ts";
 import type { Happening, Stage } from "./stage.ts";
-import { copyKey, itemKey, NOWHERE, residentKey, timersKey, troubleKey, waitingKey } from "./state.ts";
+import { copyKey, itemKey, residentKey, timersKey, troubleKey, waitingKey } from "./state.ts";
 import type { Waiting } from "./state.ts";
 import { timedTriggers, timersIn } from "./timers.ts";
 import { originalOf } from "./whereabouts.ts";
@@ -399,12 +399,8 @@ export class Reactions {
   }
 
   private remove(wanted: string, run: Run): void {
-    const { draft } = this.stage;
     const id = wanted === "self" ? run.owner : this.findItem(wanted, run)?.id;
-    if (id === undefined) return;
-    if (!id.includes("@")) return draft.set(itemKey(id), { kind: "item", at: NOWHERE });
-    draft.remove(copyKey(id));
-    draft.remove(itemKey(id));
+    if (id !== undefined) this.stage.draft.destroyItem(id);
   }
 
   /** The nearest one: the item this is about, then the actor's, the owner's, one here, and any other. */

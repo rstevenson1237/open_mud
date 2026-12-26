@@ -13,8 +13,11 @@ trusts whoever returns it, or into the strongbox in the cellar.
 Warden Hale also wants proof of who moves lamp oil by night. The tally can be
 won from Bram in a fight or an argument, or found by searching the landing.
 
+A mirror in the library leads to Candle Station, which belongs to another genre.
+Machines that come back through it turn into something the town can live with.
+
 ```kdl
-pack emberfall version="0.3.0" format=1 {
+pack emberfall version="0.4.0" format=1 {
   uses classic-fantasy
 }
 
@@ -25,6 +28,10 @@ region emberfall {
   entrance gatehouse
   setback watchtower
   description "A river town of lamp makers, where the streets are never quite dark."
+  arrival {
+    convert tag=light to=tin-lantern
+    convert tag=machine to=curious-trinket
+  }
 }
 ```
 
@@ -142,9 +149,35 @@ location watchtower {
 location old-library {
   name "The Old Library"
   description """
-    The shelves go up further than the ladders do. Dust hangs in the light, and nobody has whispered in here for so long that the quiet has become a rule.
+    The shelves go up further than the ladders do. Dust hangs in the light, and nobody has whispered in here for so long that the quiet has become a rule. Between two shelves stands a tall [mirror](cmd:"look mirror").
     """
   exit east to=market-square
+  exit mirror to=candle-station:observation-deck
+}
+
+item tall-mirror {
+  name "Tall Mirror"
+  alias mirror glass
+  tags wood glass
+  fixed
+  description """
+    The frame is carved with lamps. It reflects a dome of black glass, and a red star where the ceiling should be. To step through, [go mirror](cmd:"go mirror").
+    """
+  in old-library
+}
+
+item tin-lantern {
+  name "Tin Lantern"
+  alias lamp lantern
+  tags light metal
+  description "Plain, bright and well made. The flame inside does not flicker, and that is a little odd."
+}
+
+item curious-trinket {
+  name "Curious Trinket"
+  alias trinket
+  tags metal
+  description "Brass, or something like it. It hums if you hold it to your ear, and nobody in town can say why."
 }
 
 item ledger {

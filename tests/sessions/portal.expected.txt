@@ -1,0 +1,205 @@
+title: The Void
+art: A scatter of stars. In the middle are the words: you are here.
+text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
+text: Open regions: Candle Station, Emberfall.
+notice: You are a ghost: you can look and travel, but not touch or speak. To take part, type create character "Your Name". For everything else, type help.
+text: It is 9:00, in the morning.
+text: It is 9:00, in the morning. Time is stopped.
+text: Every roll is now 30.
+notice: You are now Robin.
+code: physical 50 power 70, finesse 40, resistance 40 health 28 of 28 mental 40 power 40, finesse 40, resistance 40 focus 28 of 28 social 30 power 10, finesse 40, resistance 40 composure 28 of 28
+title: The Gatehouse
+text: Two squat towers hold up a gate that nobody has closed in years. Ivy has grown through the hinges. Over the arch someone has carved EMBERFALL, and under it, smaller, mind the step.
+text: Exits: north, void.
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+text: Also here: Old Marta.
+title: Lamplighters' Row
+text: Narrow workshops lean together over the lane. Through each window you can see somebody bent over glass, and small careful fires.
+text: Exits: south, up.
+text: You see: Rusty Lantern, Bundle of Wicks.
+text: Also here: Tobin.
+notice: (take "Rusty Lantern")
+action: You take the Rusty Lantern.
+notice: (take "Bundle of Wicks")
+action: You take the Bundle of Wicks.
+notice: (go south)
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+text: Also here: Old Marta.
+notice: (go west)
+title: The Old Library
+text: The shelves go up further than the ladders do. Dust hangs in the light, and nobody has whispered in here for so long that the quiet has become a rule. Between two shelves stands a tall mirror.
+text: Exits: east, mirror.
+text: You see: Harbour Ledger.
+text: Also here: Moth.
+notice: (use "Rusty Lantern")
+text: The lantern catches with a small steady flame.
+notice: (look "Tall Mirror")
+title: Tall Mirror
+text: The frame is carved with lamps. It reflects a dome of black glass, and a red star where the ceiling should be. To step through, go mirror.
+notice: (go mirror)
+title: The Observation Deck
+text: A dome of old glass, with the dead star hanging in it like a coal. Benches face the view. A tall wooden mirror stands among them, and nobody remembers bolting it down.
+text: Exits: down, mirror.
+text: Also here: Pip.
+notice: Here, your Rusty Lantern is a Glow Rod.
+notice: Your Bundle of Wicks cannot come here, and will wait for you in Emberfall.
+text: You are carrying: Glow Rod.
+notice: (use "Glow Rod")
+text: The rod fills with clean white light.
+code: physical 50 power 70, finesse 40, resistance 40 health 28 of 28 mental 40 power 40, finesse 40, resistance 40 focus 28 of 28 social 30 power 10, finesse 40, resistance 40 composure 28 of 28 Skills here: Shock Batons 20, Blasters 20, Freefall 20, Gambits 20, Scanning 20, Systems 20, Piloting 20, Diplomacy 20, Command 20, Bluffing 20
+notice: (drop "Glow Rod")
+action: You drop the Glow Rod.
+notice: (take "Glow Rod")
+action: You take the Glow Rod.
+notice: (talk Pip)
+action: Pip plays four notes, the last of them hopeful.
+title: The Concourse
+text: Shops for four thousand people, shuttered for forty. One noodle counter is still open and smells wonderful. An old status board flickers above the lifts.
+text: Exits: out, up, fore, aft, port.
+text: You see: Power Cell.
+notice: (look "Status Board")
+title: Status Board
+text: AIR: GOOD. WATER: GOOD. NOODLES: GOOD. The last line blinks. BEACON: SEE COMMANDER VANCE.
+title: The Bridge
+text: Forty consoles, three of them lit. The big window looks along the station's spine to the beacon housing, and the big chair in front of it is empty because the commander prefers to stand.
+text: Exits: aft.
+text: Also here: Commander Vance.
+speech: Commander Vance says, “Mind the third step. Everything else here you may trip over freely.”
+notice: (talk "Commander Vance")
+speech: Commander Vance says, “The beacon is out, and there is a ship due. I would rather those two things did not meet.”
+text: You could ask Commander Vance about: the beacon, the ship.
+notice: (ask "Commander Vance" about=beacon)
+speech: Commander Vance says, “It needs a flux regulator, fitted by hand, from outside. Captain Sable has one and knows what it is worth. Ollo thinks you could build one. And the old crew swore there was a spare, but they swore a great deal.”
+notice: (go aft)
+title: The Concourse
+text: Shops for four thousand people, shuttered for forty. One noodle counter is still open and smells wonderful. An old status board flickers above the lifts.
+text: Exits: out, up, fore, aft, port.
+text: You see: Power Cell.
+notice: (go aft)
+title: The Workshop
+text: Drawers up to the ceiling, each labelled in a different hand. A fabricator hums to itself in the corner, pleased to be needed.
+text: Exits: fore, down.
+text: You see: Scorched Board.
+text: Also here: Ollo.
+notice: (ask Ollo about=mirror)
+speech: Ollo says, “It was here before the station. We built the deck round it. Things change when they come through: a lantern went past me once, and by the time I looked again it was a glow rod.”
+notice: (take "Scorched Board")
+action: You take the Scorched Board.
+notice: (craft "Flux Regulator")
+error: To make a Flux Regulator you still need something with the tag circuit.
+title: The Reactor Gallery
+text: A walkway round a well of blue-white light. The rail is worn smooth. It is the warmest place on the station, and people come here to think.
+text: Exits: up, out.
+text: You see: Spare Board.
+notice: (take "Spare Board")
+action: You take the Spare Board.
+title: The Workshop
+text: Drawers up to the ceiling, each labelled in a different hand. A fabricator hums to itself in the corner, pleased to be needed.
+text: Exits: fore, down.
+text: Also here: Ollo.
+notice: (craft "Flux Regulator")
+text: You set to work.
+text: Time passes.
+action: You make: Flux Regulator.
+notice: Your Systems improves to 22.
+speech: Ollo says, “Look at that. Look at that! Now take it outside before I get attached.”
+notice: (go down)
+title: The Reactor Gallery
+text: A walkway round a well of blue-white light. The rail is worn smooth. It is the warmest place on the station, and people come here to think.
+text: Exits: up, out.
+notice: (go out)
+title: The Airlock
+text: Two heavy doors, a bench between them, and a suit rack. A sign says CHECK YOUR SEALS, and under it, CHECK YOUR FRIEND'S SEALS.
+text: Exits: in, out.
+text: You see: Vacuum Suit.
+text: The outer door will not open for you without a suit. It is very firm about this.
+notice: (take "Vacuum Suit")
+action: You take the Vacuum Suit.
+notice: (go out)
+title: The Beacon Housing
+text: You stand on the outside of the world, held on by your boots. The dead star fills half the sky. In front of you is the beacon, a lens the size of a house.
+text: Exits: in.
+notice: (use "Flux Regulator" on=Beacon)
+text: The regulator clicks home. For a moment there is nothing at all.
+text: Every window on the station fills with white light. It sweeps past, and comes round again.
+notice: (go in)
+title: The Airlock
+text: Two heavy doors, a bench between them, and a suit rack. A sign says CHECK YOUR SEALS, and under it, CHECK YOUR FRIEND'S SEALS.
+text: Exits: in, out.
+notice: (go in)
+title: The Reactor Gallery
+text: A walkway round a well of blue-white light. The rail is worn smooth. It is the warmest place on the station, and people come here to think.
+text: Exits: up, out.
+notice: (go up)
+title: The Workshop
+text: Drawers up to the ceiling, each labelled in a different hand. A fabricator hums to itself in the corner, pleased to be needed.
+text: Exits: fore, down.
+text: Also here: Ollo.
+notice: (go fore)
+title: The Concourse
+text: Shops for four thousand people, shuttered for forty. One noodle counter is still open and smells wonderful. An old status board flickers above the lifts.
+text: Exits: out, up, fore, aft, port.
+text: You see: Power Cell.
+notice: (go fore)
+title: The Bridge
+text: Forty consoles, three of them lit. The big window looks along the station's spine to the beacon housing, and the big chair in front of it is empty because the commander prefers to stand.
+text: Exits: aft.
+text: Also here: Commander Vance.
+notice: (ask "Commander Vance" about=reward)
+speech: Commander Vance says, “We have no money. We do have these. They are only given to people who kept the light.”
+notice: (go aft)
+title: The Concourse
+text: Shops for four thousand people, shuttered for forty. One noodle counter is still open and smells wonderful. An old status board flickers above the lifts.
+text: Exits: out, up, fore, aft, port.
+text: You see: Power Cell.
+notice: (go up)
+title: The Observation Deck
+text: A dome of old glass, with the dead star hanging in it like a coal. Benches face the view. A tall wooden mirror stands among them, and nobody remembers bolting it down.
+text: Exits: down, mirror.
+text: Also here: Pip.
+notice: (go mirror)
+title: The Old Library
+text: The shelves go up further than the ladders do. Dust hangs in the light, and nobody has whispered in here for so long that the quiet has become a rule. Between two shelves stands a tall mirror.
+text: Exits: east, mirror.
+text: You see: Harbour Ledger.
+text: Also here: Moth.
+notice: Here, your Glow Rod is a Rusty Lantern.
+text: You are carrying: Vacuum Suit, Rusty Lantern, Bundle of Wicks, Keeper's Pin.
+code: physical 50 power 70, finesse 40, resistance 40 health 28 of 28 mental 40 power 40, finesse 40, resistance 40 focus 28 of 28 social 30 power 10, finesse 40, resistance 40 composure 28 of 28 Skills here: Swords 20, Brawling 20, Riddles 20, Searching 20, Tinkering 22 (from Systems), Persuasion 20, Intimidation 20
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+text: Also here: Old Marta.
+title: The Void
+art: A scatter of stars. In the middle are the words: you are here.
+text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
+text: Open regions: Candle Station, Emberfall.
+notice: What you were carrying waits for you in Emberfall.
+notice: (go candle-station)
+title: The Docking Ring
+text: Twelve berths curve up and out of sight in both directions, and eleven of them are empty. Stencilled letters say CANDLE STATION. Below, in marker pen, someone has added last one out, leave it on.
+text: Exits: in, down, void.
+text: You are carrying nothing.
+title: The Cargo Hold
+text: Crates in nets, drifting a little, as if asleep. One corner has been made into an office, with a rug, a lamp and a star chess board.
+text: Exits: up.
+text: Also here: Captain Sable.
+speech: Captain Sable says, “Welcome to my office. Everything is for sale except the rug.”
+notice: (attack "Captain Sable" with="Shock Batons")
+action: Robin squares up to Captain Sable.
+speech: Captain Sable says, “Mind the rug.”
+text: Time passes.
+action: Robin jabs a baton at Captain Sable. Captain Sable loses 5 health.
+action: Captain Sable jabs a baton at Robin. Robin loses 6 health.
+text: Your health is 22 of 28. Captain Sable's health is steady.
+action: Robin concedes.
+notice: Your Shock Batons improves to 22.
+speech: Captain Sable says, “Come back when you have practised.”
+title: The Void
+art: A scatter of stars. In the middle are the words: you are here.
+text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
+text: Open regions: Candle Station, Emberfall.

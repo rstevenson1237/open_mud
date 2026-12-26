@@ -1,7 +1,7 @@
 title: The Void
 art: A scatter of stars. In the middle are the words: you are here.
 text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
-text: Open regions: Emberfall.
+text: Open regions: Candle Station, Emberfall.
 notice: You are a ghost: you can look and travel, but not touch or speak. To take part, type create character "Your Name". For everything else, type help.
 text: It is 9:00, in the morning.
 text: It is 9:00, in the morning. Time is stopped.
@@ -76,8 +76,8 @@ notice: (ask "Old Marta" about=lamps)
 speech: Old Marta says, “Tobin lights them at six in the evening and snuffs them at six in the morning. You could set a clock by him, if anyone here owned one.”
 notice: (go west)
 title: The Old Library
-text: The shelves go up further than the ladders do. Dust hangs in the light, and nobody has whispered in here for so long that the quiet has become a rule.
-text: Exits: east.
+text: The shelves go up further than the ladders do. Dust hangs in the light, and nobody has whispered in here for so long that the quiet has become a rule. Between two shelves stands a tall mirror.
+text: Exits: east, mirror.
 text: You see: Harbour Ledger.
 text: Also here: Moth.
 notice: (look "Harbour Ledger")
@@ -153,4 +153,5 @@ notice: (void)
 title: The Void
 art: A scatter of stars. In the middle are the words: you are here.
 text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
-text: Open regions: Emberfall.
+text: Open regions: Candle Station, Emberfall.
+notice: What you were carrying waits for you in Emberfall.

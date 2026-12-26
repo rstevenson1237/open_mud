@@ -1,6 +1,6 @@
 # Open Mud
 
-A text world that runs in your browser, where almost everything is content that people can write. So far it has the void, one small region whose people talk, remember, keep a schedule and stand their ground, a home of your own to build in, and a world that saves itself.
+A text world that runs in your browser, where almost everything is content that people can write. So far it has the void, two small regions of different genres with a portal between them, people who talk, remember, keep a schedule and stand their ground, a home of your own to build in, and a world that saves itself.
 
 ## Play
 
@@ -18,6 +18,8 @@ Open the address it prints. You arrive in the void as a ghost, who can look and 
 **Skills:** `stats` shows your nine stats and your skills, which improve when you use them and the outcome was in doubt. In the void, a new character can share out points with `stats physical.power=60 social.power=20`.
 
 **Exploring and making:** `search` looks for hidden things, `map` lists where you have been, and `recipes` and `craft` make things. Searching and crafting also wait for the beat.
+
+**Portals:** a mirror in Emberfall's library leads to Candle Station, a space opera region, and back. Each region decides what your belongings become there. A lantern turns into a glow rod and is a lantern again when you return. What a region refuses waits for you where you came from. Skills count for similar ones, so practice with swords helps with shock batons. Going through the void instead leaves your belongings behind, safely.
 
 **Routines:** save a response, and it answers for you on the next beat.
 
@@ -59,7 +61,7 @@ location old-mill {
 }
 ```
 
-`npm run check` finds mistakes and names the file and line. The game understands `pack`, `region`, `location`, `item`, `character`, `scene`, `skill`, `recipe` and `style` so far. A file is named after its pack. A pack holds one region, or a library of rules that regions share. `packs/classic-fantasy.md` is a library.
+`npm run check` finds mistakes and names the file and line. The game understands `pack`, `region`, `location`, `item`, `character`, `scene`, `skill`, `recipe` and `style` so far. A file is named after its pack. A pack holds one region, or a library of rules that regions share. `packs/classic-fantasy.md` and `packs/space-opera.md` are libraries. Skills in different libraries match when they share a `family`.
 
 ## Make things react
 
@@ -96,6 +98,24 @@ In the KDL, start a new line or add `;` before `else`.
 **Time:** a day in the world lasts two real hours. A region sleeps while nobody is in it, and each timer catches up once when somebody arrives. Administrators can test with `time 20`, `time stop`, `time start` and `wait "10m"`, and fix every roll with `dice 30`.
 
 **Rules:** a character takes part in contests only if it has `contests physical mental social`, or some of them. It can have `stats physical=50` and `skills swords=40`. A location can hide a `discovery`. A region can set `tick "4s"`, and `setback` for where the beaten wake up.
+
+**Portals:** an exit can lead to another region, such as `exit mirror to=candle-station:observation-deck`. The place it leads to needs an exit back, or visitors arrive at the region's entrance instead. A region says how it receives visitors:
+
+```kdl
+region emberfall {
+  name "Emberfall"
+  description "A river town of lamp makers."
+  entrance gatehouse
+  arrival {
+    stats max=70
+    skills max=60
+    convert tag=light to=tin-lantern
+    refuse tag=wax
+  }
+}
+```
+
+The first `convert` or `refuse` that fits an item decides. `refuse` alone refuses everything else, and without it, other items come as they are. `skills ignore` starts every visitor untrained.
 
 **Mistakes:** `trace` shows which triggers ran, which did not, and why. A trigger that never ends is stopped and everything it did is undone. After three failures it is switched off until you publish the region again.
 

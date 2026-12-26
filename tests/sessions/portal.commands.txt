@@ -1,0 +1,51 @@
+time 9
+time stop
+dice 30
+create character "Robin"
+stats physical.power=70 social.power=10
+go emberfall
+go north
+go north
+take the lantern and the wicks
+go south, then west
+light the lantern
+look at the mirror
+step through the mirror
+inventory
+use glow rod
+stats
+drop everything
+take the glow rod
+talk to Pip
+go down
+read the status board
+go fore
+talk to Vance
+ask Vance about the beacon
+go aft, then aft
+ask Ollo about the mirror
+take the board
+make a regulator
+go down
+take the board
+go up
+make a flux regulator
+wait "6s"
+go down and out
+go out
+take the suit and go out
+use the regulator on the beacon
+go in, in, up, fore and fore
+ask Vance about the reward
+go aft, then up
+go through the mirror
+inventory
+stats
+go east
+void
+go candle station
+inventory
+go down
+attack sable with "shock batons"
+wait "6s"
+void

@@ -1,14 +1,14 @@
 title: The Void
 art: A scatter of stars. In the middle are the words: you are here.
 text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
-text: Open regions: Emberfall.
+text: Open regions: Candle Station, Emberfall.
 notice: You are a ghost: you can look and travel, but not touch or speak. To take part, type create character "Your Name". For everything else, type help.
 text: It is 9:00, in the morning.
 text: It is 9:00, in the morning. Time is stopped.
 title: The Void
 art: A scatter of stars. In the middle are the words: you are here.
 text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
-text: Open regions: Emberfall.
+text: Open regions: Candle Station, Emberfall.
 error: Ghosts can only watch. In the void, type create character "Your Name" to take part.
 notice: You are now Robin.
 speech: You say, “I'm here (really); "at last"”
@@ -52,8 +52,8 @@ text: Exits: south, north, east, west.
 text: You see: Rusty Lantern.
 text: Also here: Old Marta.
 title: The Old Library
-text: The shelves go up further than the ladders do. Dust hangs in the light, and nobody has whispered in here for so long that the quiet has become a rule.
-text: Exits: east.
+text: The shelves go up further than the ladders do. Dust hangs in the light, and nobody has whispered in here for so long that the quiet has become a rule. Between two shelves stands a tall mirror.
+text: Exits: east, mirror.
 text: You see: Harbour Ledger.
 text: Also here: Moth.
 title: Harbour Ledger
@@ -62,5 +62,5 @@ error: You see nothing called "key" here.
 title: The Void
 art: A scatter of stars. In the middle are the words: you are here.
 text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
-text: Open regions: Emberfall.
+text: Open regions: Candle Station, Emberfall.
 text: In the world: Robin.
