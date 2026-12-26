@@ -26,7 +26,7 @@ async function type(page: Page, line: string): Promise<void> {
   await expect(page.locator("#log > .typed:last-child")).toHaveCount(0);
 }
 
-for (const session of ["first-visit", "building", "living"]) test(`gives the recorded output of the ${session} session`, async ({ page }) => {
+for (const session of ["first-visit", "building", "living", "contests"]) test(`gives the recorded output of the ${session} session`, async ({ page }) => {
   await open(page);
   for (const line of (await readFile(sessionFile(session, "commands"), "utf8")).trimEnd().split("\n")) await type(page, line);
   const heard = await page.locator(".entry:not(.typed):not(.art)").evaluateAll((entries) =>
@@ -181,6 +181,14 @@ test("characters act by themselves, and a delay survives a reload", async ({ pag
   await expect(page.locator(".title")).toHaveText("Market Square");
   await type(page, "time start");
   await expect(page.locator(".speech").last()).toHaveText("Old Marta says, “New face. Mind the fountain.”", { timeout: 10_000 });
+});
+
+test("a contest goes on by itself, one beat at a time, and through a reload", async ({ page }) => {
+  await open(page);
+  for (const line of ["dice 30", 'create character "Robin"', "go emberfall", "north", "go cellar", "east", "attack bram"]) await type(page, line);
+  await expect(page.locator(".action", { hasText: "Bram loses" }).first()).toBeVisible({ timeout: 10_000 });
+  await page.reload();
+  await expect(page.locator(".action", { hasText: "Bram loses" }).first()).toBeVisible({ timeout: 10_000 });
 });
 
 test("a command can run over several lines", async ({ page }) => {

@@ -18,7 +18,7 @@ speech: Old Marta says, “New face. Mind the fountain.”
 title: Old Marta
 text: She sells wicks, wax and opinions. Her eyes never stop moving, and neither do her hands.
 speech: Old Marta says, “Wicks, wax or gossip? Only the gossip is free.”
-text: You could ask Old Marta about: the lamps, the old cellar.
+text: You could ask Old Marta about: the lamps, a lump of wax, the old cellar.
 speech: Old Marta says, “What cellar?”
 text: 1. Let it go
 error: There is no choice 2.
@@ -40,7 +40,7 @@ text: Also here: Old Marta.
 title: Lamplighters' Row
 text: Narrow workshops lean together over the lane. Through each window you can see somebody bent over glass, and small careful fires.
 text: Exits: south, up.
-text: You see: Rusty Lantern.
+text: You see: Rusty Lantern, Bundle of Wicks.
 text: Also here: Tobin.
 speech: Tobin says, “Not dusk yet. Come to the square at six, it is worth seeing.”
 action: You take the Rusty Lantern.
@@ -51,12 +51,14 @@ text: The whole town fits under your hand from up here. The river bends round it
 text: Exits: down.
 text: Also here: Warden Hale.
 speech: Warden Hale says, “You have not seen a key, have you? Brass. It may smell of fish.”
+text: You could ask Warden Hale about: the missing oil.
 action: You give the Brass Key to Warden Hale.
 speech: Warden Hale says, “The river had it? Of course it did. Here, Robin. Show this, and people will tell you things.”
 text: You are carrying: Rusty Lantern, Warden's Token.
 title: Lamplighters' Row
 text: Narrow workshops lean together over the lane. Through each window you can see somebody bent over glass, and small careful fires.
 text: Exits: south, up.
+text: You see: Bundle of Wicks.
 text: Also here: Tobin.
 title: Market Square
 text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
@@ -73,7 +75,7 @@ text: Exits: south, north, east, west, cellar.
 text: Also here: Old Marta.
 title: The Smugglers' Cellar
 text: Low arches, wet sand, and twelve crates stacked with more care than honest people take. A lamp burns here, so somebody means to come back.
-text: Exits: up.
+text: Exits: up, east.
 text: Something metal glints between two crates: a strongbox.
 text: Nothing happens.
 title: Market Square
@@ -104,7 +106,8 @@ text: Also here: Moth.
 title: Lamplighters' Row
 text: Narrow workshops lean together over the lane. Through each window you can see somebody bent over glass, and small careful fires.
 text: Exits: south, up.
+text: You see: Bundle of Wicks.
 text: Also here: Old Marta, Tobin.
 speech: Old Marta says, “Robin. Quietly, now.”
-text: You could ask Old Marta about: the lamps.
-code: old-marta when enter 1 (line 230) ran old-marta when talk 1 (line 233) ran cellar-talk (line 255) ran cellar-talk (line 255) ran old-marta when hear 1 (line 237) ran old-marta when hear 1 (line 237) did not run: nobody said cellar or smugglers old-marta when enter 1 (line 230) did not run: it has already happened once tobin when talk 1 (line 289) ran rusty-lantern when use 1 (line 115) ran warden-hale when talk 1 (line 301) ran warden-hale when give 1 (line 305) ran old-marta when enter 1 (line 230) did not run: it has already happened once cellar-talk (line 255) ran cellar-talk (line 255) ran strongbox when enter 1 (line 191) ran strongbox when use 1 (line 194) did not run: it is for emberfall:brass-key old-marta when enter 1 (line 230) did not run: it has already happened once moth when tick 1 (line 325) ran old-marta when tick 1 (line 229) ran market-square when signal 1 (line 71) ran market-square when signal 2 (line 74) did not run: it is for the signal lamps-out tobin when time 1 (line 283) ran tobin when time 2 (line 287) ran moth when tick 1 (line 325) ran old-marta when time 2 (line 228) ran old-marta when tick 1 (line 229) ran moth when tick 1 (line 325) ran old-marta when tick 1 (line 229) ran market-square when signal 1 (line 71) did not run: it is for the signal lamps-lit market-square when signal 2 (line 74) ran tobin when time 3 (line 288) ran old-marta when time 1 (line 227) ran market-square when signal 1 (line 71) ran market-square when signal 2 (line 74) did not run: it is for the signal lamps-out tobin when time 1 (line 283) ran tobin when time 2 (line 287) ran old-marta when time 2 (line 228) ran old-marta when enter 1 (line 230) did not run: it has already happened once old-marta when talk 1 (line 233) ran cellar-talk (line 255) is not offered: its needs were not met (actor.memory.marta-trusts is true)
+text: You could ask Old Marta about: the lamps, a lump of wax.
+code: old-marta when talk 1 (line 318) ran cellar-talk (line 350) ran cellar-talk (line 350) ran old-marta when hear 1 (line 322) ran old-marta when hear 1 (line 322) did not run: nobody said cellar or smugglers old-marta when enter 1 (line 315) did not run: it has already happened once tobin when talk 1 (line 384) ran rusty-lantern when use 1 (line 121) ran warden-hale when talk 1 (line 396) ran warden-hale when give 1 (line 400) ran warden-hale when give 2 (line 405) did not run: it is for emberfall:oil-tally old-marta when enter 1 (line 315) did not run: it has already happened once cellar-talk (line 350) ran cellar-talk (line 350) ran strongbox when enter 1 (line 217) ran strongbox when use 1 (line 220) did not run: it is for emberfall:brass-key old-marta when enter 1 (line 315) did not run: it has already happened once moth when tick 1 (line 478) ran old-marta when tick 1 (line 314) ran market-square when signal 1 (line 77) ran market-square when signal 2 (line 80) did not run: it is for the signal lamps-out tobin when time 1 (line 378) ran tobin when time 2 (line 382) ran moth when tick 1 (line 478) ran old-marta when time 2 (line 313) ran old-marta when tick 1 (line 314) ran moth when tick 1 (line 478) ran old-marta when tick 1 (line 314) ran market-square when signal 1 (line 77) did not run: it is for the signal lamps-lit market-square when signal 2 (line 80) ran tobin when time 3 (line 383) ran old-marta when time 1 (line 312) ran market-square when signal 1 (line 77) ran market-square when signal 2 (line 80) did not run: it is for the signal lamps-out tobin when time 1 (line 378) ran tobin when time 2 (line 382) ran old-marta when time 2 (line 313) ran old-marta when enter 1 (line 315) did not run: it has already happened once old-marta when talk 1 (line 318) ran cellar-talk (line 350) is not offered: its needs were not met (actor.memory.marta-trusts is true)

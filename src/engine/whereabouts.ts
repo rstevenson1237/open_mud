@@ -26,6 +26,15 @@ export class Whereabouts {
     return id !== undefined && character ? { id, ...character } : undefined;
   }
 
+  isPresent(user: string): boolean {
+    return this.present.has(user);
+  }
+
+  /** The name of a player's character, or of one of the world's own. */
+  nameOf(id: string): string {
+    return this.draft.character(id)?.name ?? this.current().residents.get(id)?.name ?? "Someone";
+  }
+
   /** Where a user is. Falls back to the entrance when content has removed the place. */
   placeOf(user: string): string {
     return this.standing(this.player(user)?.at ?? this.draft.user(user)?.ghostAt ?? VOID);
@@ -58,7 +67,10 @@ export class Whereabouts {
     const originals = new Map([...this.current().items, ...retired.map((item) => [item.id, item] as const)]);
     const copies = this.draft.withPrefix("copy/").flatMap(([id, record]) => {
       const original = record.kind === "copy" ? originals.get(record.of) : undefined;
-      return original ? [{ ...original, id }] : [];
+      if (!original || record.kind !== "copy") return [];
+      const { quality, name = original.name, description } = record;
+      const copy = { ...original, id, name: quality ? `${quality === "fine" ? "Fine" : "Rough"} ${name}` : name };
+      return [description === undefined ? copy : { ...copy, description, isPlain: true as const }];
     });
     return [...originals.values(), ...copies];
   }

@@ -67,11 +67,12 @@ export class Builder {
 
   create(kind: string, id: string, fields: KdlNode[]): void {
     if (!SLUG.test(id)) throw new PlayerError("An id is made of lowercase letters, digits and hyphens, and begins with a letter, such as old-mill.");
-    if (!["region", "location", "item", "character", "scene", "style"].includes(kind)) throw new PlayerError(`"${kind}" is not a kind of content. You can create a region, location, item, character, scene or style.`);
+    if (!["region", "location", "item", "character", "scene", "skill", "recipe", "style"].includes(kind)) throw new PlayerError(`"${kind}" is not a kind of content. You can create a region, location, item, character, scene, skill, recipe or style.`);
     if (kind === "region") return this.createRegion(id, fields);
     const region = this.mustBuildIn(this.at.region);
     const defaults: KdlNode[] = [];
     if (kind === "scene") defaults.push(field("topic", titleOf(id).toLowerCase()));
+    else if (kind === "recipe" || kind === "skill") defaults.push(field("name", titleOf(id)));
     else if (kind !== "style") defaults.push(field("name", titleOf(id)), field("description", "Nobody has described this yet."));
     if ((kind === "item" || kind === "character") && this.at.location) defaults.push(field("in", localId(this.at.location, region)));
     this.save(region, addDefinition(this.at.shelf.workingText(region), definition(kind, id, withDefaults(fields, defaults))));

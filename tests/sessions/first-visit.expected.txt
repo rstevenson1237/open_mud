@@ -26,7 +26,7 @@ text: LOST: one brass key. Smells of fish. Return to the watchtower. Below it, i
 title: Lamplighters' Row
 text: Narrow workshops lean together over the lane. Through each window you can see somebody bent over glass, and small careful fires.
 text: Exits: south, up.
-text: You see: Rusty Lantern.
+text: You see: Rusty Lantern, Bundle of Wicks.
 text: Also here: Tobin.
 action: You take the Rusty Lantern.
 text: You are carrying: Rusty Lantern.
@@ -44,7 +44,7 @@ text: Also here: Old Marta.
 error: You see nothing called "zebra" here.
 title: The Smugglers' Cellar
 text: Low arches, wet sand, and twelve crates stacked with more care than honest people take. A lamp burns here, so somebody means to come back.
-text: Exits: up.
+text: Exits: up, east.
 text: Something metal glints between two crates: a strongbox.
 title: Market Square
 text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.

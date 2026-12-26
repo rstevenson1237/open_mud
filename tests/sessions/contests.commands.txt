@@ -1,0 +1,47 @@
+time 9
+time stop
+dice 30
+create character "Robin"
+stats
+stats physical.power=60 social.power=20
+go emberfall
+routine greet { when enter; do "say Hello, {actor.name}!" }
+routine careful { when round; needs "self.health < 10"; do "defend" }
+routine
+north
+north
+recipes
+take lantern
+take wicks
+craft "bright lantern" { name "Night Eye"; description "It **sees** you." }
+wait "6s"
+inventory
+look night
+south
+ask marta about=wax
+north
+craft candle
+wait "6s"
+south
+go cellar
+east
+attack bram with=swords
+wait "6s"
+wait "6s"
+argue bram with=persuasion
+wait "6s"
+defend
+wait "6s"
+concede
+search
+wait "6s"
+map
+stats
+inventory
+up
+west
+up
+go north
+up
+give tally to=hale
+stats physical.power=70

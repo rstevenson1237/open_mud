@@ -7,13 +7,15 @@ import type { Fields } from "./fields.ts";
 import { writeKdl } from "./kdl.ts";
 import type { KdlNode } from "./kdl.ts";
 import { readMarkup } from "./markup.ts";
+import { DOMAINS, isPool, POOL_NAMES } from "./rules.ts";
+import type { Domain, Pool } from "./rules.ts";
 
-export const EVENTS = ["enter", "leave", "look", "hear", "talk", "take", "drop", "give", "use", "tick", "time", "signal"] as const;
+export const EVENTS = ["enter", "leave", "look", "hear", "talk", "take", "drop", "give", "use", "craft", "conflict", "harm", "defeat", "victory", "tick", "time", "signal"] as const;
 export type Event = (typeof EVENTS)[number];
 /** These happen by themselves, so there is no actor. */
 const UNPROMPTED: readonly Event[] = ["tick", "time"];
 /** There is no action to stop here. */
-const ONLY_AFTER: readonly Event[] = ["tick", "time", "signal"];
+const ONLY_AFTER: readonly Event[] = ["harm", "defeat", "victory", "tick", "time", "signal"];
 
 const MAX_TEXT = 2000;
 const LEAST_TICK_MS = 10_000;
@@ -34,6 +36,10 @@ export type Action =
   | { type: "reveal"; exit: string; toActor: boolean }
   | { type: "signal"; name: string }
   | { type: "scene"; scene: string }
+  | { type: "roll"; skill: string; difficulty: number; success: Action[]; cost: Action[]; failure: Action[] }
+  /** A negative amount heals. */
+  | { type: "harm"; who: "actor" | "self"; pool: Pool; by: number }
+  | { type: "conflict"; domain: Domain }
   | { type: "each visitor"; body: Action[] }
   | { type: "if"; test: Expression; then: Action[]; otherwise: Action[] }
   /** Kept as text, because it is saved while it waits. */
@@ -58,6 +64,7 @@ export interface Trigger {
   /** What the item must be used on. */
   on?: string;
   exit?: string;
+  domain?: Domain;
   signal?: string;
   every?: number;
   hour?: number;
@@ -83,7 +90,7 @@ export interface Scene {
   choices: Choice[];
 }
 
-export type Referent = "item" | "new item" | "character" | "location" | "scene" | "exit" | "style" | "thing";
+export type Referent = "item" | "new item" | "character" | "location" | "scene" | "exit" | "style" | "skill" | "thing";
 
 export interface Setting {
   region: string;
@@ -150,7 +157,7 @@ function readFilters(fields: Fields, trigger: Trigger, setting: Setting): void {
     const match = fields.optionalProperty("match", "string")?.split(",").map((phrase) => phrase.trim()).filter(Boolean);
     if (match?.length) trigger.match = match;
   }
-  if (["take", "drop", "give", "use"].includes(event) && setting.ownerKind !== "exit") {
+  if (["take", "drop", "give", "use", "craft"].includes(event) && setting.ownerKind !== "exit") {
     const item = fields.optionalProperty("item", "string");
     if (item) trigger.item = reference(item, "item", fields, setting);
   }
@@ -161,6 +168,12 @@ function readFilters(fields: Fields, trigger: Trigger, setting: Setting): void {
   if (event === "enter" || event === "leave") {
     const exit = fields.optionalProperty("exit", "string");
     if (exit) trigger.exit = exit;
+  }
+  if (["conflict", "harm", "defeat", "victory"].includes(event)) {
+    const kind = fields.optionalProperty("kind", "string");
+    const domain = DOMAINS.find((known) => known === kind);
+    if (domain) trigger.domain = domain;
+    else if (kind !== undefined) fields.error(`kind= must be one of: ${DOMAINS.join(", ")}.`);
   }
   if (event === "signal") {
     const signal = fields.property("name", "string");
@@ -277,6 +290,24 @@ function readAction(node: KdlNode, fields: Fields, moment: Moment): Action | und
       finish();
       return { type: "reveal", exit: reference(exit, "exit", fields, moment), toActor };
     }
+    case "roll": return readRoll(node, first, fields, moment);
+    case "harm": case "heal": {
+      if (first === "actor") needActor(fields, moment);
+      else if (first !== "self" || moment.ownerKind !== "character") fields.error(`${node.name} needs actor, or self for a character.`);
+      const [pool, extra] = [...node.props.keys()].filter(isPool);
+      const by = pool && fields.property(pool, "number");
+      if (!pool || extra || !by || !Number.isInteger(by) || by < 0) fields.error(`Name one of ${POOL_NAMES.join(", ")} and a whole number, such as: ${ACTIONS[node.name]}`);
+      finish();
+      return { type: "harm", who: first === "self" ? "self" : "actor", pool: pool ?? "health", by: (by ?? 0) * (node.name === "heal" ? -1 : 1) };
+    }
+    case "conflict": {
+      needActor(fields, moment);
+      if (moment.ownerKind !== "character") fields.error("Only a character can start a conflict.");
+      const domain = DOMAINS.find((known) => known === first);
+      if (!domain) fields.error(`conflict needs one of: ${DOMAINS.join(", ")}.`);
+      finish();
+      return { type: "conflict", domain: domain ?? "physical" };
+    }
     case "signal":
       if (!SLUG.test(first)) fields.error("Name a signal with lowercase letters, digits and hyphens.");
       finish();
@@ -317,12 +348,61 @@ export const ACTIONS: Record<string, string> = {
   reveal: "reveal exit=market-square.cellar to=actor",
   signal: "signal lamps-lit",
   scene: "scene old-cellar",
+  roll: "roll persuasion difficulty=40 { success { }; failure { } }",
+  harm: "harm actor health=5",
+  heal: "heal actor health=5",
+  conflict: "conflict physical",
   if: 'if "actor.memory.trust" { }',
   each: "each visitor { }",
   after: 'after "3s" { }',
 };
 
 const unknownAction = (name: string): string => `"${name}" is not something a trigger can do. Use ${Object.keys(ACTIONS).join(", ")}.`;
+
+function readRoll(node: KdlNode, skill: string, fields: Fields, moment: Moment): Action {
+  needActor(fields, moment);
+  if (skill) moment.refer(skill, "skill", fields);
+  const difficulty = readDifficulty(fields);
+  const outcome = (name: string): Action[] | undefined => {
+    const [found, extra] = fields.all(name);
+    if (extra) fields.error(`This roll has more than one ${name}.`, extra.line);
+    return found && readActions(found.children, fields.nested(found), moment);
+  };
+  const success = outcome("success");
+  const failure = outcome("failure");
+  const cost = outcome("cost");
+  if (!success && !failure) fields.error(`Say what follows, such as: ${ACTIONS.roll}`);
+  fields.finish();
+  return { type: "roll", skill, difficulty, success: success ?? [], cost: cost ?? success ?? [], failure: failure ?? [] };
+}
+
+export function readDifficulty(fields: Fields): number {
+  const difficulty = fields.property("difficulty", "number") ?? 0;
+  if (difficulty < 0 || difficulty > 100) fields.error("difficulty= must be from 0 to 100.");
+  return difficulty;
+}
+
+/** Something hidden in a place, which a search can turn up once for each character. */
+export interface Discovery {
+  key: string;
+  owner: string;
+  region: string;
+  line: number;
+  skill: string;
+  difficulty: number;
+  body: Action[];
+}
+
+export function readDiscovery(fields: Fields, node: KdlNode, setting: Setting): Discovery | undefined {
+  const id = fields.slug();
+  const skill = fields.property("skill", "string") ?? "";
+  if (skill) setting.refer(skill, "skill", fields);
+  const difficulty = readDifficulty(fields);
+  const body = readActions(node.children, fields, { ...setting, hasActor: true, canStop: false });
+  if (!body.length) fields.error("Say what is found, such as: { describe \"A loose brick.\" to=actor }");
+  fields.finish({ hasBody: true });
+  return id ? { key: `${setting.owner} discovery ${id}`, owner: setting.owner, region: setting.region, line: node.line, skill, difficulty, body } : undefined;
+}
 
 function readMemoryChange(node: KdlNode, fields: Fields, moment: Moment): Action | undefined {
   const [path, value, extra] = node.args;
@@ -361,7 +441,10 @@ function readCondition(source: string | undefined, fields: Fields, setting: Sett
   if (source === undefined) return undefined;
   try {
     const expression = readExpression(source);
-    for (const { id, kind } of idsIn(expression)) reference(id, kind, fields, setting);
+    for (const { id, kind } of idsIn(expression)) {
+      if (kind === "skill") setting.refer(id, kind, fields);
+      else reference(id, kind, fields, setting);
+    }
     return expression;
   } catch (error) {
     if (!(error instanceof ExpressionError)) throw error;
