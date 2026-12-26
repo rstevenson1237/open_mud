@@ -160,6 +160,12 @@ dialog::backdrop { background: rgb(0 0 0 / 60%); }
 dialog h2 { margin: 0 0 0.75rem; font-size: 1.125rem; }
 dialog label { display: block; margin-bottom: 0.6rem; }
 
+dialog h3 { margin: 1rem 0 0.5rem; font-size: 1rem; }
+dialog label input:not([type="checkbox"]) { display: block; width: 100%; padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 0.25rem; background: var(--page); }
+#login, #account { width: min(28rem, calc(100vw - 1rem)); }
+#login-error { color: var(--alert); }
+#account-status { overflow-wrap: anywhere; }
+
 #editor { width: min(52rem, calc(100vw - 1rem)); max-width: none; }
 
 #editor-text {

@@ -21,7 +21,7 @@ export type FromHost =
   | { type: "surroundings"; surroundings: Surroundings }
   | { type: "backup"; text: string }
   | { type: "restored" }
-  | { type: "stopped"; reason: "taken over" | "busy" | "failed"; detail?: string };
+  | { type: "stopped"; reason: "taken over" | "logged out" | "busy" | "failed"; detail?: string };
 
 export type ToHost =
   | { type: "command"; line: string }
@@ -60,10 +60,11 @@ export class Host {
     return new Host(options, storage, await storage.load(), reportFailure);
   }
 
-  /** Stops the world's own timers. */
-  close(): void {
+  /** Stops the world's own timers, and finishes what had already been asked for. */
+  async close(): Promise<void> {
     this.isClosed = true;
     clearTimeout(this.alarm);
+    await this.queue;
   }
 
   connect(user: string, send: Send): Promise<void> {
@@ -75,6 +76,7 @@ export class Host {
   }
 
   disconnect(user: string): Promise<void> {
+    if (this.isClosed) return Promise.resolve();
     return this.enqueue(async () => {
       this.senders.delete(user);
       await this.settle(user, this.engine.disconnect(user, now()));

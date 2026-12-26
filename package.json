@@ -12,10 +12,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "server": "node src/server/main.ts",
+    "start": "vite build && npm run server",
+    "server": "node --disable-warning=ExperimentalWarning src/server/main.ts",
+    "accounts": "node --disable-warning=ExperimentalWarning src/server/manage.ts",
     "check": "node src/server/check.ts",
     "typecheck": "tsc",
     "test": "vitest run",
+    "soak": "node --disable-warning=ExperimentalWarning tests/soak/soak.ts",
     "test:browser": "playwright test"
   },
   "dependencies": {

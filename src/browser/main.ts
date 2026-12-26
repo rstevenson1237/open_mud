@@ -3,10 +3,12 @@ import "@fontsource/im-fell-english/latin-400.css";
 import "@fontsource/caveat/latin-400.css";
 import "./style.css";
 import type { Surroundings } from "../engine/engine.ts";
-import type { FromHost } from "../engine/host.ts";
+import type { FromHost, ToHost } from "../engine/host.ts";
 import { complete } from "./completion.ts";
 import type { ClientAction } from "../engine/builder.ts";
-import { connect } from "./connection.ts";
+import { logIn, setUpAccount } from "./account.ts";
+import { openShared, openSolo } from "./connection.ts";
+import type { Connection, Received } from "./connection.ts";
 import { Editor } from "./editor.ts";
 import { Output } from "./output.ts";
 import { applySettings, loadSettings, saveSettings } from "./settings.ts";
@@ -31,12 +33,30 @@ let askedToPersist = false;
 
 applySettings(settings);
 showBackupDate();
-const connection = connect(new URL(location.href), receive);
-const editor = new Editor((edit) => connection.send({ type: "save edit", edit }));
-byId("backup-tools").hidden = !connection.isSolo;
+const editor = new Editor((edit) => {
+  if (!send({ type: "save edit", edit })) editor.showProblems([], "Not saved, because the connection is lost. Try again when it is back.");
+});
+/** A server says so in its page. Otherwise the world is the player's own. */
+const isSolo = document.documentElement.dataset.host !== "server";
+byId("backup-tools").hidden = !isSolo;
+let connection: Connection | undefined;
+if (isSolo) connection = openSolo(receive);
+else void joinServer();
 
-function receive(message: FromHost): void {
+async function joinServer(): Promise<void> {
+  setUpAccount(await logIn());
+  connection = openShared(receive);
+  prompt.focus();
+}
+
+function send(message: ToHost): boolean {
+  return connection?.send(message) ?? false;
+}
+
+function receive(message: Received): void {
   switch (message.type) {
+    case "connection":
+      return output.show([{ kind: "notice", parts: [{ text: message.isLost ? "The connection is lost. Trying again…" : "You are connected again." }] }]);
     case "styles":
       return output.useStyles(message.styles);
     case "output":
@@ -78,12 +98,15 @@ byId("prompt-form").onsubmit = (event) => {
   event.preventDefault();
   const line = prompt.value;
   if (!line.trim()) return;
+  if (!send({ type: "command", line })) {
+    // The words stay in the prompt, ready to send again.
+    return output.show([{ kind: "error", parts: [{ text: "There is no connection yet, so that was not sent." }] }]);
+  }
   keepBrowserFromClearingSaves();
   output.showTyped(line);
   typed.push(line);
   typedPosition = typed.length;
   setPrompt("");
-  connection.send({ type: "command", line });
 };
 
 prompt.onkeydown = (event) => {
@@ -145,14 +168,14 @@ function field(name: string): HTMLInputElement {
 
 // Backups
 
-byId("back-up").onclick = () => connection.send({ type: "backup" });
+byId("back-up").onclick = () => { send({ type: "backup" }); };
 byId("restore").onclick = () => restoreDialog.showModal();
 byId("confirm-restore").onclick = () => backupFile.click();
 
 backupFile.onchange = async () => {
   const file = backupFile.files?.[0];
   restoreDialog.close();
-  if (file) connection.send({ type: "restore", text: await file.text() });
+  if (file) send({ type: "restore", text: await file.text() });
   backupFile.value = "";
 };
 
@@ -177,7 +200,7 @@ byId("choose-import").onclick = () => importFile.click();
 importFile.onchange = async () => {
   const file = importFile.files?.[0];
   importDialog.close();
-  if (file) connection.send({ type: "import", name: file.name, text: await file.text() });
+  if (file) send({ type: "import", name: file.name, text: await file.text() });
   importFile.value = "";
 };
 
@@ -191,28 +214,36 @@ function download(name: string, text: string, type: string): void {
 
 /** Asked after a first command, because browsers favour sites people use. */
 function keepBrowserFromClearingSaves(): void {
-  if (askedToPersist || !connection.isSolo) return;
+  if (askedToPersist || !isSolo) return;
   askedToPersist = true;
   navigator.storage?.persist?.().catch(() => undefined);
 }
 
 // Stopping
 
+let isLoggedOut = false;
+
 function showStopped({ reason, detail }: Extract<FromHost, { type: "stopped" }>): void {
   const explanations = {
-    "taken over": "This world is now open in another tab. Everything up to your last command is saved.",
+    "taken over": isSolo
+      ? "This world is now open in another tab. Everything up to your last command is saved."
+      : "You are now playing in another tab or on another device.",
+    "logged out": "You have been logged out. Log in again to carry on.",
     busy: "This world is already open in another tab.",
     failed: `The world could not be opened. ${detail ?? ""}`,
   };
   byId("stopped-reason").textContent = explanations[reason];
   byId("take-over").hidden = reason === "failed";
+  byId("take-over").textContent = reason === "logged out" ? "Log in" : "Use it in this tab";
+  isLoggedOut = reason === "logged out";
   if (!stopped.open) stopped.showModal();
 }
 
 stopped.oncancel = (event) => event.preventDefault();
 byId("take-over").onclick = () => {
+  if (isLoggedOut) return location.reload();
   stopped.close();
   output.clear();
-  connection.takeOver();
+  connection?.takeOver();
   prompt.focus();
 };
