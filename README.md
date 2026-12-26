@@ -2,7 +2,7 @@
 
 A text world that runs in your browser, where almost everything is content that people can write. So far it has the void, four small regions of different genres joined by portals, people who talk, remember, keep a schedule and stand their ground, a home of your own to build in, and a world that saves itself.
 
-## Play
+## Play alone
 
 ```sh
 npm install
@@ -34,6 +34,30 @@ Open the address it prints. You arrive in the void as a ghost, who can look and 
 A routine can answer `enter`, `leave`, `hear`, `give`, `conflict`, `harm` and `round`. It does only what you could type yourself, and what one routine does never sets off another.
 
 Your world is saved in your browser after each command. Browsers can clear saved data, so use **Back up** now and then.
+
+## Play together
+
+```sh
+npm install
+npm start
+```
+
+This builds the site and runs a server for one shared world at `http://localhost:8787`. The first time, it prints a code. Open the address, choose **Create an account** and use the code to become the administrator. Each person needs an account of their own. To invite somebody, choose **Account**, then **Make an invitation**, and send them the code.
+
+People cannot bring characters from their solo worlds, because the owner of a solo world can give them anything. Regions do come across: `export` in the solo world, then `import` on the server.
+
+| Setting | Meaning | Without it |
+| --- | --- | --- |
+| `OPEN_MUD_ADDRESS` | Where players find the site, such as `https://mud.example.org` | `http://localhost:8787` |
+| `OPEN_MUD_FOLDER` | Where the world, accounts and backups are kept | `world` |
+| `OPEN_MUD_PROXY=yes` | A proxy in front of the server gives each visitor's address | Off |
+| `PORT`, `HOST` | What the server listens on | `8787`, and this computer only |
+
+**Letting others in:** the server speaks plain HTTP, and only to its own computer. To open it to others, put a proxy that provides HTTPS in front of it, such as [Caddy](https://caddyserver.com), and set `OPEN_MUD_ADDRESS`. The server refuses an address without HTTPS, because others on the network could read people's passwords. Set `OPEN_MUD_PROXY` only when a proxy is there, or visitors could pretend to come from anywhere.
+
+**Looking after it:** `npm run accounts` lists accounts, resets a password, or closes an account, also while the server runs. A copy of everything goes into `world/backups` when the server starts and each day after that, and the last seven days are kept. To go back to one, stop the server, delete `world.db`, `world.db-wal` and `world.db-shm`, and put the copy in place of `world.db`. The folder holds private data, so do not share it.
+
+There is no way yet to report, mute or block other players, so invite only people you trust.
 
 ## Build
 
@@ -128,7 +152,7 @@ The first `convert` or `refuse` that fits an item decides. `refuse` alone refuse
 | `packs/` | The world's content, and the template for new homes |
 | `src/engine/` | The game. It never touches the screen, network or disk. |
 | `src/browser/` | The site, and the solo world that runs in a Web Worker |
-| `src/server/` | A small in-memory server for testing with several people |
+| `src/server/` | The server for playing together: accounts, connections, and one SQLite database |
 | `tests/` | Tests, including recorded sessions that every host must repeat exactly |
 
 Commands are listed in `src/engine/command.ts`, and what people say for them in `src/engine/phrases.ts`. When the game misunderstands a sentence, add it to `tests/english/sentences.txt` first, then to the phrases.
@@ -137,11 +161,11 @@ Commands are listed in `src/engine/command.ts`, and what people say for them in 
 
 | Command | Checks |
 | --- | --- |
-| `npm test` | The engine, content, saving and the test server |
-| `npm run test:browser` | The built site in Chromium, Firefox and WebKit. Run `npx playwright install` once first. |
+| `npm test` | The engine, content, saving and the server |
+| `npm run test:browser` | The built site and the server in Chromium, Firefox and WebKit. Run `npx playwright install` once first. |
 | `npm run typecheck` | Types |
 
-To try several people at once, run `npm run server` beside `npm run dev`, and add `?server=8787` to the address in each window. That server forgets everything when it stops.
+`npm run soak` lets 50 simulated people play on a real server for two minutes while it is killed and restarted, then checks that every item is in exactly one place. `npm run soak 60` does it for an hour.
 
 If you change a message on purpose, `npx vitest run -u` records the sessions again.
 

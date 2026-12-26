@@ -18,6 +18,7 @@
         <button type="button" id="restore">Restore</button>
       </div>
       <button type="button" id="open-settings">Display</button>
+      <button type="button" id="open-account" hidden>Account</button>
     </header>
     <main>
       <div id="log" role="log" aria-label="Game output" tabindex="0"></div>
@@ -75,6 +76,41 @@
       </div>
       <button type="button" id="editor-save">Save to the draft</button>
       <button type="button" id="editor-close">Close</button>
+    </dialog>
+
+    <dialog id="login" aria-labelledby="login-title">
+      <form id="login-form">
+        <h2 id="login-title">Log in</h2>
+        <label>Account name <input id="login-name" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="30" required /></label>
+        <label>Password <input type="password" id="login-password" name="password" autocomplete="current-password" maxlength="200" required /></label>
+        <div id="login-new" hidden>
+          <p>Use at least 15 characters. Four or five unrelated words work well.</p>
+          <label>Invitation code <input id="login-code" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" /></label>
+          <p>The person who runs this world can give you one.</p>
+        </div>
+        <p id="login-error" role="alert"></p>
+        <button id="login-submit">Log in</button>
+        <button type="button" id="login-switch">Create an account</button>
+      </form>
+    </dialog>
+
+    <dialog id="account" aria-labelledby="account-title">
+      <h2 id="account-title">Account</h2>
+      <p id="account-name"></p>
+      <div id="invite" hidden>
+        <p>People need an invitation to create an account here.</p>
+        <button type="button" id="make-invitation">Make an invitation</button>
+      </div>
+      <form id="password-form">
+        <h3>Change your password</h3>
+        <input id="password-name" autocomplete="username" hidden />
+        <label>Current password <input type="password" id="password-current" autocomplete="current-password" maxlength="200" required /></label>
+        <label>New password <input type="password" id="password-next" autocomplete="new-password" maxlength="200" required /></label>
+        <button>Change it</button>
+      </form>
+      <p id="account-status" role="status"></p>
+      <button type="button" id="log-out">Log out</button>
+      <button type="button" id="account-close">Close</button>
     </dialog>
 
     <dialog id="stopped" aria-labelledby="stopped-title">

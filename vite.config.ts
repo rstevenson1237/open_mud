@@ -4,7 +4,7 @@ import type { Plugin } from "vite";
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
-/** Only the site's own files may run or load. localhost is for the test server. */
+/** Only the site's own files may run or load. */
 const CONTENT_POLICY = [
   "default-src 'none'",
   "script-src 'self'",
@@ -12,7 +12,7 @@ const CONTENT_POLICY = [
   "style-src 'self'",
   "font-src 'self'",
   "img-src data:",
-  "connect-src 'self' ws://localhost:*",
+  "connect-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
 ].join("; ");

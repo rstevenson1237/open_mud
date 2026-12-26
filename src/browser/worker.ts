@@ -63,7 +63,7 @@ async function openWorld(takeOver: boolean): Promise<void> {
 }
 
 function stop(reason: "taken over" | "busy"): void {
-  host?.close();
+  void host?.close();
   host = undefined;
   send({ type: "stopped", reason });
 }
