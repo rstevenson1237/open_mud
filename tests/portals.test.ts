@@ -268,3 +268,128 @@ test("a world saved by stage 5 still opens, and its belongings can cross", async
   old.do("you", "void", "go emberfall", "n", "w");
   expect(old.read("you", "go mirror")).toContain("Here, your Candle is a Glow Rod.");
 });
+
+describe("the Rainmarket case can be solved", () => {
+  const begin = (rolled = 5): TestWorld => {
+    const world = new TestWorld({ shipped, root: "you" });
+    world.connect("you");
+    world.do("you", "time 21", "time stop", `dice ${rolled}`, 'create character "Robin"', "go rainmarket", "out");
+    return world;
+  };
+  /** Starts in the street. */
+  const accuse = (world: TestWorld, evidence: string[]): string =>
+    world.read("you", "north", ...evidence.map((item) => `give ${item} to=crane`), 'ask crane about="who did it"', "choose 3");
+
+  const inShop: Record<string, string[]> = {
+    ticket: ["east", "search", 'wait "6s"', "west"],
+    photograph: ["east", "use camera", "west", "upstairs", "craft photograph", 'wait "6s"', "down"],
+    statement: ["down", 'ask dolores about="Tuesday night"', "choose 1", "up"],
+    "cufflink by fight": ["south", "attack fitch", ...Array<string>(8).fill('wait "6s"'), "north"],
+    "cufflink by argument": ["south", "argue fitch", ...Array<string>(8).fill('wait "6s"'), "north"],
+  };
+
+  test.each([
+    ["ticket", "photograph"],
+    ["statement", "cufflink by fight"],
+    ["cufflink by argument", "ticket"],
+    ["photograph", "statement"],
+  ])("with the %s and the %s", (first, second) => {
+    const world = begin();
+    world.do("you", ...inShop[first]!, ...inShop[second]!);
+    const ending = accuse(world, [first.split(" ")[0]!, second.split(" ")[0]!]);
+    expect(ending).toContain("COUNCILMAN HELD");
+    expect(world.read("you", "inventory")).toContain("Private Licence");
+    expect(world.read("you", "look")).toContain("Councilman Voss");
+    world.do("you", "time 6");
+    expect(world.read("you", "look")).not.toContain("Councilman Voss");
+  });
+
+  test.each(["argue", "outwit"])("with a confession, after beating Voss with %s", (contest) => {
+    const world = begin();
+    world.do("you", ...inShop["ticket"]!, "in", "up", "penthouse", `${contest} voss`, ...Array<string>(12).fill('wait "6s"'), "out", "down", "out");
+    expect(accuse(world, ["confession"])).toContain("COUNCILMAN HELD");
+  });
+
+  test("but not with one piece of evidence, or the same one twice", () => {
+    const world = begin();
+    world.do("you", ...inShop["statement"]!);
+    expect(accuse(world, ["statement"])).toContain("two things");
+    world.do("you", "south", "down");
+    expect(world.read("you", "talk dolores")).not.toContain("Tuesday night");
+    expect(world.read("you", "up", "in", "up", "penthouse")).toContain("The Penthouse");
+  });
+
+  test("and the barman says where Dolores is by day", () => {
+    const world = begin();
+    world.do("you", "time 9");
+    expect(world.read("you", "down")).toContain("Over at the diner");
+    expect(world.read("you", "up", "west")).toContain("Dolores Finch");
+  });
+
+  test("and nobody reaches Voss without a reason", () => {
+    expect(begin().read("you", "in", "up", "penthouse")).toContain("Come back with a reason");
+  });
+
+  test("and a lamp from another region finds the cufflink", () => {
+    const world = new TestWorld({ shipped, root: "you" });
+    world.connect("you");
+    world.do("you", "time 9", "time stop", 'create character "Robin"', "go emberfall", "n", "n", "take lantern", "s", "w", "go mirror", "down");
+    expect(world.read("you", "go lift")).toContain("Here, your Glow Rod is a Pocket Torch.");
+    world.do("you", "down", "out", "east", "back", 'use torch on="storm drain"');
+    expect(world.read("you", "inventory")).toContain("Gold Cufflink");
+    expect(world.read("you", "in", "west", "in", "up", "go lift", "up", "go mirror")).toContain("Here, your Glow Rod is a Rusty Lantern.");
+  });
+});
+
+describe("the girl at Vesper House can be laid to rest", () => {
+  const begin = (rolled = 5, hour = 9): TestWorld => {
+    const world = new TestWorld({ shipped, root: "you" });
+    world.connect("you");
+    world.do("you", `time ${hour}`, "time stop", `dice ${rolled}`, 'create character "Robin"', "go vesper-house", "north");
+    return world;
+  };
+  const beats = Array<string>(12).fill('wait "6s"');
+  /** Each starts in the avenue and ends in the crypt. */
+  const ways: Record<string, string[]> = {
+    "a fight": ["east", "attack sexton", ...beats, "down"],
+    "a battle of wits": ["east", "outwit sexton", ...beats, "down"],
+    "a draught": ["north", "west", "take wine", "east", "north", "take nightshade", 'craft "sleeping draught"', 'wait "6s"', "south", "south", "east", "give draught to=sexton", "down"],
+    "the stair": ["north", "north", "search", 'wait "6s"', "go stair"],
+  };
+
+  test.each(Object.keys(ways))("by name, after reaching the crypt with %s", (way) => {
+    const world = begin();
+    world.do("you", ...ways[way]!);
+    expect(world.read("you", "look")).toContain("The Crypt");
+    expect(world.read("you", "say Elspeth, you may go.")).toContain("a clock ticks");
+    expect(world.read("you", "time 12")).toContain("Every clock in the house stops");
+  });
+
+  test.each(["argue", "outwit"])("with the locket, after beating Lord Vesper with %s", (contest) => {
+    const world = begin();
+    world.do("you", "north", "east", `${contest} vesper`, ...beats, "west", "south", ...ways["the stair"]!);
+    expect(world.read("you", 'use locket on="small tomb"')).toContain("a clock ticks");
+    expect(world.read("you", "inventory")).not.toContain("Silver Locket");
+    expect(world.read("you", "stair", "south", "west", 'ask thorne about="a keepsake"', "inventory")).toContain("Running Watch");
+  });
+
+  test("and the dark gallery frightens only those without a light", () => {
+    const dark = begin(5, 20);
+    expect(dark.read("you", "north", "up")).toContain("a small cold hand");
+    expect(dark.read("you", "stats")).toMatch(/composure 2\d of 28/);
+    const lit = new TestWorld({ shipped, root: "you" });
+    lit.connect("you");
+    lit.do("you", "time 20", "time stop", 'create character "Robin"', "go emberfall", "n", "n", "take lantern", "s", "e", "go barge", "north", "north");
+    expect(lit.read("you", "up")).toContain("lets you pass");
+  });
+
+  test("and the draught can be made again by the next visitor", () => {
+    const world = begin();
+    world.do("you", ...ways["a draught"]!, "stair", "take berries", "south", "west", "take wine");
+    expect(world.read("you", "inventory")).toContain("Nightshade, Black Wine");
+  });
+
+  test("and she writes her name for anybody who asks", () => {
+    expect(begin().read("you", "north", "up", "up", 'ask girl about="her name"')).toContain("E L S P E T H");
+  });
+});

@@ -1,6 +1,6 @@
 # Open Mud
 
-A text world that runs in your browser, where almost everything is content that people can write. So far it has the void, two small regions of different genres with a portal between them, people who talk, remember, keep a schedule and stand their ground, a home of your own to build in, and a world that saves itself.
+A text world that runs in your browser, where almost everything is content that people can write. So far it has the void, four small regions of different genres joined by portals, people who talk, remember, keep a schedule and stand their ground, a home of your own to build in, and a world that saves itself.
 
 ## Play
 
@@ -20,6 +20,8 @@ Open the address it prints. You arrive in the void as a ghost, who can look and 
 **Exploring and making:** `search` looks for hidden things, `map` lists where you have been, and `recipes` and `craft` make things. Searching and crafting also wait for the beat.
 
 **Portals:** a mirror in Emberfall's library leads to Candle Station, a space opera region, and back. Each region decides what your belongings become there. A lantern turns into a glow rod and is a lantern again when you return. What a region refuses waits for you where you came from. Skills count for similar ones, so practice with swords helps with shock batons. Going through the void instead leaves your belongings behind, safely.
+
+**More worlds:** Rainmarket is a noir mystery, where a pawnbroker is dead and the police would like it to be a robbery. Take the odd lift from Candle Station's concourse. Vesper House is gothic horror, where every clock has stopped and somebody walks at night. Board the black barge at Emberfall's river steps. Both can also be reached from the void, and both have several ways to an ending.
 
 **Routines:** save a response, and it answers for you on the next beat.
 
@@ -61,7 +63,7 @@ location old-mill {
 }
 ```
 
-`npm run check` finds mistakes and names the file and line. The game understands `pack`, `region`, `location`, `item`, `character`, `scene`, `skill`, `recipe` and `style` so far. A file is named after its pack. A pack holds one region, or a library of rules that regions share. `packs/classic-fantasy.md` and `packs/space-opera.md` are libraries. Skills in different libraries match when they share a `family`.
+`npm run check` finds mistakes and names the file and line. The game understands `pack`, `region`, `location`, `item`, `character`, `scene`, `skill`, `recipe` and `style` so far. A file is named after its pack. A pack holds one region, or a library of rules that regions share. `classic-fantasy.md`, `space-opera.md`, `noir-mystery.md` and `gothic-horror.md` are libraries, which your own regions can use. Skills in different libraries match when they share a `family`.
 
 ## Make things react
 

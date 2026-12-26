@@ -13,11 +13,13 @@ trusts whoever returns it, or into the strongbox in the cellar.
 Warden Hale also wants proof of who moves lamp oil by night. The tally can be
 won from Bram in a fight or an argument, or found by searching the landing.
 
+A black barge at the river steps crosses to Vesper House, a gothic horror region.
+
 A mirror in the library leads to Candle Station, which belongs to another genre.
 Machines that come back through it turn into something the town can live with.
 
 ```kdl
-pack emberfall version="0.4.0" format=1 {
+pack emberfall version="0.5.0" format=1 {
   uses classic-fantasy
 }
 
@@ -200,9 +202,21 @@ item ledger {
 location river-steps {
   name "The River Steps"
   description """
-    Green steps go down into slow brown water. Barges knock against the posts. The town's noise stops at the top step.
+    Green steps go down into slow brown water. Barges knock against the posts. The town's noise stops at the top step. A black [barge](cmd:"look barge") lies at the last post, with nobody aboard.
     """
   exit west to=market-square
+  exit barge to=vesper-house:black-landing
+}
+
+item black-barge {
+  name "Black Barge"
+  alias barge boat
+  tags wood
+  fixed
+  description """
+    The bargemen moor three posts away from it. The seat is dry, although it rained this morning. To step aboard, [go barge](cmd:"go barge").
+    """
+  in river-steps
 }
 
 item brass-key {

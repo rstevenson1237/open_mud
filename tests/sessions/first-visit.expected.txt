@@ -1,14 +1,14 @@
 title: The Void
 art: A scatter of stars. In the middle are the words: you are here.
 text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
-text: Open regions: Candle Station, Emberfall.
+text: Open regions: Candle Station, Emberfall, Rainmarket, Vesper House.
 notice: You are a ghost: you can look and travel, but not touch or speak. To take part, type create character "Your Name". For everything else, type help.
 text: It is 9:00, in the morning.
 text: It is 9:00, in the morning. Time is stopped.
 title: The Void
 art: A scatter of stars. In the middle are the words: you are here.
 text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
-text: Open regions: Candle Station, Emberfall.
+text: Open regions: Candle Station, Emberfall, Rainmarket, Vesper House.
 error: Ghosts can only watch. In the void, type create character "Your Name" to take part.
 notice: You are now Robin.
 speech: You say, “I'm here (really); "at last"”
@@ -62,5 +62,5 @@ error: You see nothing called "key" here.
 title: The Void
 art: A scatter of stars. In the middle are the words: you are here.
 text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
-text: Open regions: Candle Station, Emberfall.
+text: Open regions: Candle Station, Emberfall, Rainmarket, Vesper House.
 text: In the world: Robin.

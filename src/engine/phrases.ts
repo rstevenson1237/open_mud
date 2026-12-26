@@ -33,7 +33,7 @@ export const PHRASES: Record<Verb, string[]> = {
   go: [
     "{exit}",
     "(go|walk|run|head|travel|move|climb|step|march|wander|hurry|sneak|jump|return|follow|proceed|continue|keep going|keep walking|start|take me|bring me) (back|) (to|through|into|in|toward|towards|by|out|down to|over to|up to|) {exit}",
-    "(enter|visit) {exit}",
+    "(enter|visit|board|ride|get in|get into|get on|get onto|go aboard|step aboard|step onto) {exit}",
     "(leave|exit) (by|through|via|to|) {exit}",
     "(use|take) {exit}",
     "(leave|exit|go out|get out|get out of|get away|run away|flee|escape) ({place}|)",
@@ -56,7 +56,7 @@ export const PHRASES: Record<Verb, string[]> = {
     "let {to} have {item}",
   ],
   use: [
-    "(use|activate|open|close|shut|light|light up|extinguish|blow out|put out|unlock|push|pull|press|turn|turn on|turn off|switch on|switch off|ring|touch|put on|wear|eat|drink|drink from) {item}",
+    "(use|activate|develop|open|close|shut|light|light up|extinguish|blow out|put out|unlock|push|pull|press|turn|turn on|turn off|switch on|switch off|ring|touch|put on|wear|eat|drink|drink from) {item}",
     "(turn|switch|put) {item} (on|off|out)",
     "(use|try|put|place|insert|stick|throw|drop) {item} (on|onto|in|into|inside|with) {on}",
     "(open|unlock|lock) {on} (with|using) {item}",

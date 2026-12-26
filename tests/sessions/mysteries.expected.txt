@@ -1,0 +1,337 @@
+title: The Void
+art: A scatter of stars. In the middle are the words: you are here.
+text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
+text: Open regions: Candle Station, Emberfall, Rainmarket, Vesper House.
+notice: You are a ghost: you can look and travel, but not touch or speak. To take part, type create character "Your Name". For everything else, type help.
+text: It is 18:00, in the evening.
+text: It is 18:00, in the evening. Time is stopped.
+text: Every roll is now 30.
+notice: You are now Robin.
+code: physical 30 power 10, finesse 40, resistance 40 health 28 of 28 mental 50 power 40, finesse 70, resistance 40 focus 28 of 28 social 40 power 40, finesse 40, resistance 40 composure 28 of 28
+title: The Meridian Lobby
+text: Marble, brass and wet umbrellas. The HOTEL MERIDIAN sign buzzes over the door, and the night clerk is asleep behind yesterday's newspaper.
+text: Exits: out, up, void.
+notice: (look "Evening Clarion")
+title: Evening Clarion
+text: PAWNBROKER SLAIN Augustus Lamb, 61, was found in his shop on Tuesday night. Inspector Crane calls it a robbery. Someone has written in the margin: Then why was the till full?
+title: The Thirteenth Floor
+text: The hotel's plans go from twelve to fourteen. A long carpet runs from a service lift at one end to the door of the penthouse at the other. Someone up here is playing a gramophone, softly.
+text: Exits: down, penthouse, lift.
+text: A man with no neck fills the doorway. “The councilman sees nobody without a reason. Come back with a reason.”
+notice: (go down)
+title: The Meridian Lobby
+text: Marble, brass and wet umbrellas. The HOTEL MERIDIAN sign buzzes over the door, and the night clerk is asleep behind yesterday's newspaper.
+text: Exits: out, up, void.
+notice: (go out)
+title: Meridian Street
+text: Rain, headlights, rain. The gutters are running like rivers with somewhere to be. Down the block one neon note blinks above some basement steps.
+text: Exits: in, east, west, south, north, down, upstairs.
+title: The All-Night Diner
+text: Six stools, four booths, and coffee that could hold up a bridge. The window has steamed over, and somebody has drawn a small sad face in it.
+text: Exits: out.
+text: Also here: Mabel.
+notice: (talk Mabel)
+speech: Mabel says, “Coffee, honey? Or are you just here to drip?”
+text: You could ask Mabel about: Augie Lamb.
+notice: (ask Mabel about="Augie Lamb")
+speech: Mabel says, “Pie on Mondays, and always paid. He said he kept other people's troubles in a drawer, and slept fine. He had that camera put in last month, so I do not think he slept so fine.”
+notice: (go out)
+title: Meridian Street
+text: Rain, headlights, rain. The gutters are running like rivers with somewhere to be. Down the block one neon note blinks above some basement steps.
+text: Exits: in, east, west, south, north, down, upstairs.
+notice: (go east)
+title: Lamb's Pawnshop
+text: Three brass balls outside, a chalk outline inside. Guitars, medals and wedding rings wait in glass cases for people who are not coming back. An old camera points at the door.
+text: Exits: west, back.
+notice: (look Till)
+title: Till
+text: Forty-one dollars, all still here. Robbers are not what they were. It might be worth a search.
+notice: (search)
+text: You start to search.
+text: Time passes.
+text: The ticket book is one short. You find the missing one where a careful man would put it, under the till's false bottom.
+notice: Your Observation improves to 22.
+notice: (use "Shop Camera")
+text: You wind back the film and slip it out. One frame has been used since Tuesday. There is a darkroom at the Clarion.
+notice: (look "Pawn Ticket")
+title: Pawn Ticket
+text: No. 4471. One letter, sealed, held for a gentleman. Pays fifty a month to keep it so. E.V.
+title: The Back Alley
+text: Fire escapes, dustbins, and rain coming down four storeys to get here. Water gurgles into a storm drain. Nobody has been this way since Tuesday, except in a hurry.
+text: Exits: in.
+notice: (look "Storm Drain")
+title: Storm Drain
+text: Something might be down there, but it is as black as a banker's heart. If you had a torch you could use torch on=drain.
+notice: (go in)
+title: Lamb's Pawnshop
+text: Three brass balls outside, a chalk outline inside. Guitars, medals and wedding rings wait in glass cases for people who are not coming back. An old camera points at the door.
+text: Exits: west, back.
+notice: (go west)
+title: Meridian Street
+text: Rain, headlights, rain. The gutters are running like rivers with somewhere to be. Down the block one neon note blinks above some basement steps.
+text: Exits: in, east, west, south, north, down, upstairs.
+title: The Clarion Office
+text: Typewriters, ashtrays and a clock that is always at deadline. A red bulb burns over the door of the darkroom.
+text: Exits: down.
+text: Also here: Ink.
+notice: (ask Ink about=Voss)
+speech: Ink says, “Councilman, widower, Harbour Club. He lives at the top of the Meridian, on a floor that is not on the plans. There was a letter once, they say. Nobody ever saw it. I would have given a year's pay.”
+notice: (use "Exposed Film")
+text: It needs a darkroom. There is one at the Clarion, where you can craft photograph.
+text: You set to work.
+text: Time passes.
+action: You make: Photograph.
+notice: Your Tradecraft improves to 22.
+speech: Ink says, “Hold that up to the light. Oh. Oh. Hold the front page.”
+notice: (look Photograph)
+title: Photograph
+text: A man in the shop doorway, with one hand up against the flash. His cuff is hanging open. You have seen that chin on election posters.
+notice: (go down)
+title: Meridian Street
+text: Rain, headlights, rain. The gutters are running like rivers with somewhere to be. Down the block one neon note blinks above some basement steps.
+text: Exits: in, east, west, south, north, down, upstairs.
+notice: (go down)
+title: The Low Note
+text: A basement full of smoke and brass. The tables are the size of dinner plates, so that nobody can sit far from a secret. A microphone stands in the only good light.
+text: Exits: up.
+text: Also here: Dolores Finch.
+notice: (ask "Dolores Finch" about=Tuesday)
+speech: Dolores Finch says, “I went out the back for some air. That is all. A girl is allowed air.”
+text: 1. Tell her that Lamb deserves better than a robbery
+text: 2. Show her the pawn ticket
+text: 3. Leave her be
+notice: (choose 2)
+action: Show her the pawn ticket
+speech: Dolores Finch says, “E.V. So you know already. Then I am not the one who told you. Give me the pen.”
+text: She writes three lines, signs them, and does not read them again.
+notice: (go up)
+title: Meridian Street
+text: Rain, headlights, rain. The gutters are running like rivers with somewhere to be. Down the block one neon note blinks above some basement steps.
+text: Exits: in, east, west, south, north, down, upstairs.
+notice: (go north)
+title: The Ninth Precinct
+text: Green paint to the shoulder and cream paint above it. A phone rings on an empty desk. The inspector's door has HOMICIDE on the glass, and a crack through the O.
+text: Exits: south.
+text: Also here: Inspector Crane.
+notice: (ask "Inspector Crane" about="who did it")
+speech: Inspector Crane says, “All right. Who killed Augie Lamb?”
+text: 1. Dolores Finch, the singer
+text: 2. Fitch, from the pier
+text: 3. Councilman Edmund Voss
+text: 4. Say nothing yet
+notice: (choose 3)
+action: Councilman Edmund Voss
+speech: Inspector Crane says, “He plays golf with the mayor. I believe you, and it is worth nothing. Bring me two things that a jury can pass round.”
+notice: (give "Pawn Ticket" to="Inspector Crane")
+action: You give the Pawn Ticket to Inspector Crane.
+speech: Inspector Crane says, “Hush money. So Lamb was squeezing somebody, and somebody got tired of it.”
+notice: (give Photograph to="Inspector Crane")
+action: You give the Photograph to Inspector Crane.
+speech: Inspector Crane says, “The shop had a camera? My boys were in there for three hours. Do not tell anyone.”
+notice: (give "Signed Statement" to="Inspector Crane")
+action: You give the Signed Statement to Inspector Crane.
+speech: Inspector Crane says, “She signed it? She would not tell me the time.”
+notice: (ask "Inspector Crane" about="who did it")
+speech: Inspector Crane says, “All right. Who killed Augie Lamb?”
+text: 1. Dolores Finch, the singer
+text: 2. Fitch, from the pier
+text: 3. Councilman Edmund Voss
+text: 4. Say nothing yet
+notice: (choose 1)
+action: Dolores Finch, the singer
+speech: Inspector Crane says, “I had her in for an hour. She sang for the desk sergeant and he gave her his umbrella. She was on stage until half past eleven, and in front of a taxi driver after that. Try again.”
+notice: (ask "Inspector Crane" about="who did it")
+speech: Inspector Crane says, “All right. Who killed Augie Lamb?”
+text: 1. Dolores Finch, the singer
+text: 2. Fitch, from the pier
+text: 3. Councilman Edmund Voss
+text: 4. Say nothing yet
+notice: (choose 3)
+action: Councilman Edmund Voss
+action: Inspector Crane looks at the desk, then at you, and reaches for his hat.
+speech: Inspector Crane says, “I was going to retire quietly, you know.”
+text: Sirens go up the hill to the Meridian. Ten minutes later the newsboys are shouting: COUNCILMAN HELD IN LAMB CASE.
+action: Councilman Voss arrives.
+text: He signs something and pushes it across the desk. It is a private detective's licence, and it has your name on it.
+notice: (talk "Councilman Voss")
+speech: Councilman Voss says, “My lawyers will be here by six. They always are.”
+text: You are carrying: Private Licence.
+code: physical 30 power 10, finesse 40, resistance 40 health 28 of 28 mental 48 power 40, finesse 65, resistance 40 focus 28 of 28 social 40 power 40, finesse 40, resistance 40 composure 25 of 28 Skills here: Fisticuffs 20, Marksmanship 20, Legwork 20, Deduction 20, Observation 22, Tradecraft 22, City Sense 20, Charm 20, Pressure 20, Poker Face 20
+notice: (go south)
+title: Meridian Street
+text: Rain, headlights, rain. The gutters are running like rivers with somewhere to be. Down the block one neon note blinks above some basement steps.
+text: Exits: in, east, west, south, north, down, upstairs.
+notice: (go in)
+title: The Meridian Lobby
+text: Marble, brass and wet umbrellas. The HOTEL MERIDIAN sign buzzes over the door, and the night clerk is asleep behind yesterday's newspaper.
+text: Exits: out, up, void.
+notice: (go up)
+title: The Thirteenth Floor
+text: The hotel's plans go from twelve to fourteen. A long carpet runs from a service lift at one end to the door of the penthouse at the other. Someone up here is playing a gramophone, softly.
+text: Exits: down, penthouse, lift.
+notice: (go lift)
+title: The Concourse
+text: Shops for four thousand people, shuttered for forty. One noodle counter is still open and smells wonderful. An old status board flickers above the lifts.
+text: Exits: out, up, fore, aft, port, lift.
+text: You see: Power Cell.
+text: You are carrying: Private Licence.
+title: The Observation Deck
+text: A dome of old glass, with the dead star hanging in it like a coal. Benches face the view. A tall wooden mirror stands among them, and nobody remembers bolting it down.
+text: Exits: down, mirror.
+text: Also here: Pip.
+notice: (go mirror)
+title: The Old Library
+text: The shelves go up further than the ladders do. Dust hangs in the light, and nobody has whispered in here for so long that the quiet has become a rule. Between two shelves stands a tall mirror.
+text: Exits: east, mirror.
+text: You see: Harbour Ledger.
+text: Also here: Moth.
+notice: (go east)
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+text: Also here: Old Marta, Tobin.
+notice: (go east)
+title: The River Steps
+text: Green steps go down into slow brown water. Barges knock against the posts. The town's noise stops at the top step. A black barge lies at the last post, with nobody aboard.
+text: Exits: west, barge.
+text: You see: Brass Key.
+notice: (look "Black Barge")
+title: Black Barge
+text: The bargemen moor three posts away from it. The seat is dry, although it rained this morning. To step aboard, go barge.
+notice: (go barge)
+title: The Black Landing
+text: A stone jetty, slick with weed. The lake has no far side tonight. A barge waits at the last post with nobody aboard, and it is not tied to anything.
+text: Exits: north, barge, void.
+text: You are carrying: Private Licence.
+title: The Yew Avenue
+text: Two rows of yews, clipped long ago into people. They have grown since, and it has not been kind to them. The house stands at the end with one window lit.
+text: Exits: south, north, east.
+text: Also here: Raven.
+notice: (talk Raven)
+speech: Raven says, “Nine. Nine. Ten.”
+title: The Great Hall
+text: A staircase made for grand entrances, and dust that shows nobody has made one. The tall clock says ten minutes to midnight. It has the air of having said so for years.
+text: Exits: south, west, east, north, up.
+notice: (look "Tall Clock")
+title: Tall Clock
+text: The pendulum hangs a little to the left, as if it had been told to wait. On the case is a brass plate: TIME IS A COURTESY.
+title: The Portrait Gallery
+text: Vespers on both sides, all with the same grey eyes. They are very well painted. In the last portrait a boy holds hands with nobody.
+text: Exits: down, east, west, up.
+code: physical 30 power 10, finesse 40, resistance 40 health 28 of 28 mental 47 power 40, finesse 60, resistance 40 focus 28 of 28 social 40 power 40, finesse 40, resistance 40 composure 25 of 28 Skills here: Sabres 20, Pistols 20, Flight 20, Forbidden Lore 20, Vigilance 22 (from Observation), Apothecary 22 (from Tradecraft), Moorcraft 20, Sympathy 20, Authority 20, Pretence 20
+title: The Nursery
+text: A rocking horse, a doll's house, and a window with bars. The small bed is made. On the wall hangs a sampler, with the glass turned to the plaster.
+text: Exits: east.
+notice: (look Sampler)
+title: Sampler
+text: Crooked letters, in red wool: Elspeth Vesper is my name, and when I'm gone, please say the same.
+notice: (go east)
+title: The Portrait Gallery
+text: Vespers on both sides, all with the same grey eyes. They are very well painted. In the last portrait a boy holds hands with nobody.
+text: Exits: down, east, west, up.
+notice: (go down)
+title: The Great Hall
+text: A staircase made for grand entrances, and dust that shows nobody has made one. The tall clock says ten minutes to midnight. It has the air of having said so for years.
+text: Exits: south, west, east, north, up.
+title: The Dining Room
+text: The table is laid for four. Two people live here. The candles are fresh, the soup is not, and one of the chairs is much smaller than the others.
+text: Exits: east.
+text: You see: Decanter.
+text: Also here: Mrs Thorne.
+speech: Mrs Thorne says, “You will be staying, then. They all think that they will not.”
+notice: (talk "Mrs Thorne")
+speech: Mrs Thorne says, “Dinner is at eight. It has been at eight for a very long time.”
+text: You could ask Mrs Thorne about: the small chair, the crypt.
+notice: (ask "Mrs Thorne" about=crypt)
+speech: Mrs Thorne says, “The sexton has my key. He does not fight fair, he does not read much, and he has never once refused a drink. There was another way down, when the old lady grew her vines. I would not know about that.”
+notice: (take Decanter)
+text: You fill a bottle from the decanter. The level in it does not change.
+notice: (go east)
+title: The Great Hall
+text: A staircase made for grand entrances, and dust that shows nobody has made one. The tall clock says ten minutes to midnight. It has the air of having said so for years.
+text: Exits: south, west, east, north, up.
+notice: (go north)
+title: The Conservatory
+text: Glass, black leaves, and air like a held breath. A copper still drips in the corner. The vines have been pulled away from one wall, and have come back.
+text: Exits: south.
+text: You see: Nightshade Bush.
+notice: (take "Nightshade Bush")
+text: You pick a handful of berries. By the time you look back, they have grown again.
+notice: (craft "Sleeping Draught")
+text: You set to work.
+text: Time passes.
+action: You make: Sleeping Draught.
+notice: Your Apothecary improves to 24.
+notice: (go south)
+title: The Great Hall
+text: A staircase made for grand entrances, and dust that shows nobody has made one. The tall clock says ten minutes to midnight. It has the air of having said so for years.
+text: Exits: south, west, east, north, up.
+notice: (go south)
+title: The Yew Avenue
+text: Two rows of yews, clipped long ago into people. They have grown since, and it has not been kind to them. The house stands at the end with one window lit.
+text: Exits: south, north, east.
+text: Also here: Raven.
+notice: (go east)
+title: The Chapel
+text: Eight pews and no hymn books. The windows show saints who all seem to be looking at the same corner of the floor. Below it, an iron door leads down.
+text: Exits: west, down.
+text: Also here: The Sexton.
+text: The iron door is locked. From the other side comes a sound like someone waiting quietly.
+notice: (give "Sleeping Draught" to="The Sexton")
+action: You give the Sleeping Draught to The Sexton.
+speech: The Sexton says, “Now that is manners.”
+action: The Sexton drinks it in one, slides gently down the pew, and begins to snore.
+text: You lift the key from his belt.
+title: The Crypt
+text: Nine Vespers lie here under nine carved names. The tenth tomb is small, and the stone is blank.
+text: Exits: up, stair.
+notice: (look "Small Tomb")
+title: Small Tomb
+text: There is no name on it, only a hollow in the lid, the size of a locket. Frost has grown round the hollow in the shape of a question.
+speech: You say, “Elspeth”
+text: The name goes into the stone like water into sand. Letters rise to meet it: ELSPETH.
+text: Far up in the house, a clock ticks. Then another. Then all of them, a little out of breath.
+notice: (go up)
+title: The Chapel
+text: Eight pews and no hymn books. The windows show saints who all seem to be looking at the same corner of the floor. Below it, an iron door leads down.
+text: Exits: west, down.
+text: Also here: The Sexton.
+notice: (go west)
+title: The Yew Avenue
+text: Two rows of yews, clipped long ago into people. They have grown since, and it has not been kind to them. The house stands at the end with one window lit.
+text: Exits: south, north, east.
+text: Also here: Raven.
+notice: (go south)
+title: The Black Landing
+text: A stone jetty, slick with weed. The lake has no far side tonight. A barge waits at the last post with nobody aboard, and it is not tied to anything.
+text: Exits: north, barge, void.
+text: Also here: The Pale Girl.
+notice: (talk "The Pale Girl")
+speech: The Pale Girl says, “I can hear them ticking.”
+notice: (go north)
+title: The Yew Avenue
+text: Two rows of yews, clipped long ago into people. They have grown since, and it has not been kind to them. The house stands at the end with one window lit.
+text: Exits: south, north, east.
+text: Also here: Raven.
+notice: (go north)
+title: The Great Hall
+text: A staircase made for grand entrances, and dust that shows nobody has made one. The tall clock says ten minutes to midnight. It has the air of having said so for years.
+text: Exits: south, west, east, north, up.
+notice: (go west)
+title: The Dining Room
+text: The table is laid for four. Two people live here. The candles are fresh, the soup is not, and one of the chairs is much smaller than the others.
+text: Exits: east.
+text: You see: Decanter.
+text: Also here: Mrs Thorne.
+notice: (ask "Mrs Thorne" about=keepsake)
+speech: Mrs Thorne says, “This was the old lord's. It stopped with the rest of them. It is going now, and I would rather that it went with you.”
+action: Mrs Thorne leaves.
+action: Mrs Thorne arrives.
+text: Every clock in the house stops, in the middle of a tick.
+text: It is 12:00, in the afternoon. Time is stopped.
+error: There is no exit called "barge" here.
+title: The Void
+art: A scatter of stars. In the middle are the words: you are here.
+text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
+text: Open regions: Candle Station, Emberfall, Rainmarket, Vesper House.
+notice: What you were carrying waits for you in Vesper House.

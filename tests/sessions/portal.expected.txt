@@ -1,7 +1,7 @@
 title: The Void
 art: A scatter of stars. In the middle are the words: you are here.
 text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
-text: Open regions: Candle Station, Emberfall.
+text: Open regions: Candle Station, Emberfall, Rainmarket, Vesper House.
 notice: You are a ghost: you can look and travel, but not touch or speak. To take part, type create character "Your Name". For everything else, type help.
 text: It is 9:00, in the morning.
 text: It is 9:00, in the morning. Time is stopped.
@@ -59,7 +59,7 @@ notice: (talk Pip)
 action: Pip plays four notes, the last of them hopeful.
 title: The Concourse
 text: Shops for four thousand people, shuttered for forty. One noodle counter is still open and smells wonderful. An old status board flickers above the lifts.
-text: Exits: out, up, fore, aft, port.
+text: Exits: out, up, fore, aft, port, lift.
 text: You see: Power Cell.
 notice: (look "Status Board")
 title: Status Board
@@ -77,7 +77,7 @@ speech: Commander Vance says, “It needs a flux regulator, fitted by hand, from
 notice: (go aft)
 title: The Concourse
 text: Shops for four thousand people, shuttered for forty. One noodle counter is still open and smells wonderful. An old status board flickers above the lifts.
-text: Exits: out, up, fore, aft, port.
+text: Exits: out, up, fore, aft, port, lift.
 text: You see: Power Cell.
 notice: (go aft)
 title: The Workshop
@@ -142,7 +142,7 @@ text: Also here: Ollo.
 notice: (go fore)
 title: The Concourse
 text: Shops for four thousand people, shuttered for forty. One noodle counter is still open and smells wonderful. An old status board flickers above the lifts.
-text: Exits: out, up, fore, aft, port.
+text: Exits: out, up, fore, aft, port, lift.
 text: You see: Power Cell.
 notice: (go fore)
 title: The Bridge
@@ -154,7 +154,7 @@ speech: Commander Vance says, “We have no money. We do have these. They are on
 notice: (go aft)
 title: The Concourse
 text: Shops for four thousand people, shuttered for forty. One noodle counter is still open and smells wonderful. An old status board flickers above the lifts.
-text: Exits: out, up, fore, aft, port.
+text: Exits: out, up, fore, aft, port, lift.
 text: You see: Power Cell.
 notice: (go up)
 title: The Observation Deck
@@ -177,7 +177,7 @@ text: Also here: Old Marta.
 title: The Void
 art: A scatter of stars. In the middle are the words: you are here.
 text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
-text: Open regions: Candle Station, Emberfall.
+text: Open regions: Candle Station, Emberfall, Rainmarket, Vesper House.
 notice: What you were carrying waits for you in Emberfall.
 notice: (go candle-station)
 title: The Docking Ring
@@ -202,4 +202,4 @@ speech: Captain Sable says, “Come back when you have practised.”
 title: The Void
 art: A scatter of stars. In the middle are the words: you are here.
 text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
-text: Open regions: Candle Station, Emberfall.
+text: Open regions: Candle Station, Emberfall, Rainmarket, Vesper House.
