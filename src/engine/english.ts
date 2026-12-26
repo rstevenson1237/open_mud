@@ -513,14 +513,14 @@ export function refer(thing: Named, pool: Named[]): Named {
 
 // Places and numbers
 
-const COMPASS = /^(?:north|south|east|west|up|down)$/;
+const COMPASS = /^(?:north|south|east|west|up|down|in|out|fore|aft|port|starboard)$/;
 const DIRECTIONS: Record<string, string> = {
   n: "north", s: "south", e: "east", w: "west", u: "up", d: "down", upstairs: "up", downstairs: "down", upwards: "up", downwards: "down", inside: "in", outside: "out",
   northwards: "north", southwards: "south", eastwards: "east", westwards: "west",
 };
 
 function findExits(text: string, { exits }: Sight): string[] {
-  const name = nameIn(text).replace(/^(?:up|down|over|on|out|back|along) (?:the )?(?=(?:north|south|east|west)\b)/, "").replace(/(?<=.) (?:exit|door|gate|way|path|road|stairs)$/, "");
+  const name = nameIn(text).replace(/^(?:up|down|over|on|out|back|along) (?:the )?(?=(?:north|south|east|west)\b)/, "").replace(/(?<=.) (?:exit|door|gate|way|path|road|stairs|portal)$/, "");
   const [first = "", second] = name.split(" ");
   const stairs = ["up", "down"].find((way) => exits.some((exit) => exit.name === way));
   if (/^(?:the )?(?:stairs|ladder|steps|staircase)$/.test(text) && stairs) return [stairs];

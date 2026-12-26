@@ -37,6 +37,16 @@ export interface Art {
   alt: string;
 }
 
+/** What a region does with the people and things that arrive from others. */
+export interface Arrival {
+  /** The most that any stat or skill from elsewhere can count for. */
+  statsMax?: number;
+  /** 0 when skills from elsewhere count for nothing. */
+  skillsMax?: number;
+  /** The first rule that fits an item decides. An item that none fits comes as it is. */
+  rules: { tag?: string; /** The local item that stands in for it. Without one, it is refused. */ to?: string }[];
+}
+
 export interface Region {
   id: string;
   name: string;
@@ -51,6 +61,7 @@ export interface Region {
   beat: number;
   /** Where players wake after losing a fight. The entrance, if missing. */
   setback?: string;
+  arrival?: Arrival;
 }
 
 export interface Exit {
@@ -276,6 +287,7 @@ class Loader {
     const beat = tick === undefined ? USUAL_BEAT_MS : (readDuration(tick) ?? 0);
     if (beat < LEAST_BEAT_MS || beat > MOST_BEAT_MS) fields.error('tick must be from 2 to 60 seconds, such as: tick "6s"');
     const art = fields.art();
+    const arrival = this.readArrival(fields, pack);
     this.readTriggers(fields, pack, "region", pack);
     fields.finish();
     if (id !== pack) return;
@@ -284,6 +296,7 @@ class Loader {
     const region: Region = { id, name, description, genre, visibility, beat: Math.min(MOST_BEAT_MS, Math.max(LEAST_BEAT_MS, beat)) };
     if (setback) region.setback = this.placeIn(setback, fields, id);
     if (art) region.art = art;
+    if (arrival) region.arrival = arrival;
     if (id === VOID) {
       if (entrance) fields.error("The void has no locations, so it cannot have an entrance.");
     } else if (!entrance) {
@@ -297,6 +310,39 @@ class Loader {
       });
     }
     this.content.regions.set(id, region);
+  }
+
+  private readArrival(parent: Fields, region: string): Arrival | undefined {
+    const [node] = parent.all("arrival");
+    if (!node) return undefined;
+    const fields = parent.nested(node);
+    const readMost = (name: string): number | undefined => {
+      const [limit] = fields.all(name);
+      if (!limit) return undefined;
+      const inner = fields.nested(limit);
+      const most = limit.args[0] === "ignore" ? 0 : inner.property("max", "number");
+      inner.finish();
+      if (most !== undefined && (most < 0 || most > 100)) inner.error("max= is from 0 to 100.");
+      return most;
+    };
+    const statsMax = readMost("stats");
+    const skillsMax = readMost("skills");
+    fields.all("convert");
+    fields.all("refuse");
+    const rules = node.children.filter(({ name }) => name === "convert" || name === "refuse").map((child) => {
+      const inner = fields.nested(child);
+      const tag = inner.optionalProperty("tag", "string");
+      const target = child.name === "convert" ? inner.property("to", "string") : undefined;
+      inner.finish();
+      const to = target === undefined ? undefined : qualify(target, region);
+      if (to !== undefined) {
+        this.refer(region, to, "new item", inner);
+        this.later.push(() => { if (this.content.items.get(to)?.fixed) inner.error(`"${target}" is fixed, so nobody could carry it.`); });
+      }
+      return { ...(tag !== undefined && { tag }), ...(to !== undefined && { to }) };
+    });
+    fields.finish();
+    return { rules, ...(statsMax !== undefined && { statsMax }), ...(skillsMax !== undefined && { skillsMax }) };
   }
 
   private readLocation(fields: Fields, region: string): void {
@@ -333,6 +379,8 @@ class Loader {
     this.later.push(() => {
       if (to !== VOID && !this.content.locations.has(to)) {
         fields.error(`The exit "${name}" leads to "${target}", which does not exist.`);
+      } else if (to !== VOID && !isLanding(this.content, to, region)) {
+        fields.warn(`The exit "${name}" leads to another region, which has no exit back from there. Visitors will arrive at its entrance instead.`);
       }
     });
     return { name, to, hidden };
@@ -551,6 +599,11 @@ class Loader {
   private report(file: string, line: number, message: string): void {
     this.problems.push({ severity: "error", file, line, message });
   }
+}
+
+/** A portal is a pair of exits. Without the way back, a region has not agreed to be entered there. */
+export function isLanding({ locations }: Content, place: string, from: string): boolean {
+  return place.startsWith(`${from}:`) || locations.get(place)?.exits.some(({ to }) => to.startsWith(`${from}:`)) === true;
 }
 
 /** Finds a skill by its short name: the pack's own first, then its libraries'. */

@@ -7,7 +7,7 @@ import { cleanSpeech } from "./names.ts";
 import type { Reactions } from "./reactions.ts";
 import { roll } from "./rules.ts";
 import type { Stage } from "./stage.ts";
-import { copyKey, itemKey, NOWHERE } from "./state.ts";
+import { copyKey, itemKey } from "./state.ts";
 import type { Copy, Effort } from "./state.ts";
 import { originalOf } from "./whereabouts.ts";
 import type { Player } from "./whereabouts.ts";
@@ -136,10 +136,7 @@ export class Efforts {
   }
 
   private useUp({ id }: Item): void {
-    const { draft } = this.stage;
-    if (!id.includes("@")) return draft.set(itemKey(id), { kind: "item", at: NOWHERE });
-    draft.remove(copyKey(id));
-    draft.remove(itemKey(id));
+    this.stage.draft.destroyItem(id);
   }
 
   private improve(player: Player, skill: Skill): void {

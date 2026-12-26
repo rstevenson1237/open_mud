@@ -1,7 +1,7 @@
 // What each character can do, and how worn down they are.
 import { findSkill, skillsOf } from "./content.ts";
 import type { Content, Skill } from "./content.ts";
-import { averageStats, domainOf, HEALING_MS, isStat, POOL_NAMES, poolSize, SKILL_GAIN, UNTRAINED } from "./rules.ts";
+import { averageStats, domainOf, HEALING_MS, isStat, POOL_NAMES, poolSize, SKILL_GAIN, STATS, UNTRAINED } from "./rules.ts";
 import type { Domain, Pool, Stats } from "./rules.ts";
 import { harmKey, sheetKey } from "./state.ts";
 import type { Draft } from "./state.ts";
@@ -21,8 +21,10 @@ export class Sheets {
   statsOf(id: string): Stats {
     const resident = this.current().residents.get(id);
     if (resident) return resident.stats;
+    const most = this.current().regions.get(regionOf(id))?.arrival?.statsMax ?? 100;
     const stats = averageStats();
     for (const [name, value] of Object.entries(this.sheet(id).stats)) if (isStat(name)) stats[name] = value;
+    for (const stat of STATS) stats[stat] = Math.min(stats[stat], most);
     return stats;
   }
 
@@ -35,9 +37,27 @@ export class Sheets {
     return skill ? this.learnedLevel(id, skill) ?? UNTRAINED : UNTRAINED;
   }
 
+  /** What they have learned in a skill, or in one like it from another region, whichever is more. */
   learnedLevel(id: string, skill: Skill): number | undefined {
     const { skills } = this.sheet(id);
-    return Object.hasOwn(skills, skill.id) ? skills[skill.id] : undefined;
+    const own = Object.hasOwn(skills, skill.id) ? skills[skill.id] : undefined;
+    const brought = this.broughtLevel(id, skill)?.level;
+    return own === undefined ? brought : Math.max(own, brought ?? 0);
+  }
+
+  /** The best skill of the same family that this region does not have itself, and what it counts for here. */
+  broughtLevel(id: string, skill: Skill): { from: Skill; level: number } | undefined {
+    const content = this.current();
+    const region = regionOf(id);
+    const local = new Set(skillsOf(content, region).map((known) => known.id));
+    const most = content.regions.get(region)?.arrival?.skillsMax ?? 100;
+    const [best] = Object.entries(this.sheet(id).skills)
+      .flatMap(([known, level]) => {
+        const from = local.has(known) ? undefined : content.skills.get(known);
+        return from?.family === skill.family ? [{ from, level: Math.min(level, most) }] : [];
+      })
+      .sort((a, b) => b.level - a.level);
+    return best && best.level > UNTRAINED ? best : undefined;
   }
 
   ability(id: string, skill: Skill): number {

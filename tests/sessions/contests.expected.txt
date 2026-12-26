@@ -1,7 +1,7 @@
 title: The Void
 art: A scatter of stars. In the middle are the words: you are here.
 text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
-text: Open regions: Emberfall.
+text: Open regions: Candle Station, Emberfall.
 notice: You are a ghost: you can look and travel, but not touch or speak. To take part, type create character "Your Name". For everything else, type help.
 text: It is 9:00, in the morning.
 text: It is 9:00, in the morning. Time is stopped.

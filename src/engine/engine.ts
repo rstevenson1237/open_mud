@@ -5,7 +5,7 @@ import type { ClientAction, EditorSave } from "./builder.ts";
 import { hourOf, nextStartOf, partOfDay, readDuration, WORLD_HOUR, worldTime } from "./clock.ts";
 import { NotFoundError, parseCommand, PlayerError, VERBS, writeCommand } from "./command.ts";
 import type { Command, Verb } from "./command.ts";
-import { findSkill, skillsOf, VOID } from "./content.ts";
+import { findSkill, isLanding, skillsOf, VOID } from "./content.ts";
 import type { Art, Content, Exit, Item, Location, Region, Resident } from "./content.ts";
 import { clausesOf, isQuestion, readAnswer, readClause } from "./english.ts";
 import type { Mentions, Question, Reading, Sight } from "./english.ts";
@@ -15,6 +15,7 @@ import { checkCharacterName, cleanSpeech, findNamed, fold, matchNamed, says } fr
 import type { Named } from "./names.ts";
 import { SLUG } from "./fields.ts";
 import { endBeat, nextBeat, requestBeat } from "./beats.ts";
+import { Crossings } from "./crossings.ts";
 import { Contests } from "./contests.ts";
 import { Efforts } from "./efforts.ts";
 import { FAILURE_LIMIT, Reactions } from "./reactions.ts";
@@ -25,7 +26,7 @@ import { Sheets, shortName } from "./sheets.ts";
 import type { Happening, Stage } from "./stage.ts";
 import { Shelf } from "./shelf.ts";
 import type { Shipped } from "./shelf.ts";
-import { applyChanges, characterKey, challengeKey, CLOCK_KEY, DICE_KEY, Draft, itemKey, packKey, queuedKey, troubleKey, userKey, visitedKey } from "./state.ts";
+import { applyChanges, characterKey, challengeKey, CLOCK_KEY, DICE_KEY, Draft, harmKey, itemKey, packKey, queuedKey, troubleKey, userKey, visitedKey } from "./state.ts";
 import type { Change, Character, Clock, Effort, Records, User } from "./state.ts";
 import { timersIn } from "./timers.ts";
 import { regionOf, Whereabouts } from "./whereabouts.ts";
@@ -189,6 +190,7 @@ class Turn {
   private readonly stage: Stage;
   private readonly sheets: Sheets;
   private readonly contests: Contests;
+  private readonly crossings: Crossings;
   private readonly efforts: Efforts;
   private readonly routines: Routines;
   private readonly notes: Note[] = [];
@@ -285,6 +287,7 @@ class Turn {
     };
     this.reactions = new Reactions(this.stage);
     this.contests = new Contests(this.stage);
+    this.crossings = new Crossings(this.stage);
     this.efforts = new Efforts(this.stage, this.reactions);
     this.routines = new Routines(this.stage);
   }
@@ -624,13 +627,20 @@ class Turn {
     if (!exit) throw new NotFoundError(`There is no exit called "${wanted}" here.`);
     const isMissing = exit.to !== VOID && !this.content.locations.has(exit.to);
     if (isMissing || !this.mayEnter(this.region(regionOf(exit.to)))) throw new PlayerError("That way is closed.");
+    const to = this.landing(exit.to);
     const from = this.place();
     const actor = this.character();
     const through: Happening = { event: "use", owners: [`${location.id}.${exit.name}`], ...(actor && { actor }) };
     if (actor && this.reactions.run("before", through).stopped) return;
-    if (this.leaving(exit.to, exit.name, "before").stopped || this.place() !== from) return;
-    this.travel(exit.to, `leaves by the ${exit.name} exit`, exit.name);
+    if (this.leaving(to, exit.name, "before").stopped || this.place() !== from) return;
+    this.travel(to, `leaves by the ${exit.name} exit`, exit.name);
     if (actor) this.reactions.run("when", through);
+  }
+
+  /** Another region is entered where it has an exit back, or at its entrance. */
+  private landing(to: string): string {
+    if (to === VOID || isLanding(this.content, to, regionOf(this.place()))) return to;
+    return this.region(regionOf(to)).entrance ?? VOID;
   }
 
   private enterRegion(wanted: string): void {
@@ -660,6 +670,7 @@ class Turn {
     this.content = this.shelf.load().content;
     this.isContentNew = true;
     this.shelf.retireItems(before, this.content);
+    this.crossings.recover();
     // Its author may have mended what went wrong.
     for (const [trigger] of this.draft.troubles(region)) this.draft.remove(troubleKey(trigger));
     if (this.where.usersIn(region).length) this.catchUp(region);
@@ -705,7 +716,12 @@ class Turn {
       this.moveCharacter(self, to);
     } else this.updateUser({ ghostAt: to });
     if (self) this.tellOthers(to, "action", `${self.name} arrives.`);
+    // Only an exit is a portal. Going through the void leaves belongings behind.
+    const other = this.character();
+    const isPortal = exit !== undefined && to !== VOID;
+    const news = self && other && self.id !== other.id ? (isPortal ? this.crossings.carry(self, other) : this.crossings.leaveBehind(self)) : [];
     this.lookAround();
+    for (const line of news) this.tell("notice", plain(line));
     this.leaving(to, exit, "when", from);
     const arrived = this.character();
     if (arrived) {
@@ -729,6 +745,10 @@ class Turn {
     this.saveCharacter(id, { ...self, region, at: to, awake: true });
     this.updateUser({ character: id });
     this.rememberPlace(id, to);
+    // Wounds are the traveller's own, wherever they go.
+    const harm = this.draft.get(harmKey(self.id));
+    if (harm) this.draft.set(harmKey(id), harm);
+    else if (this.draft.get(harmKey(id))) this.draft.remove(harmKey(id));
   }
 
   private rememberPlace(character: string, place: string): void {
@@ -967,7 +987,11 @@ class Turn {
       const pool = POOLS[domain];
       return `${domain.padEnd(9)} ${String(Math.round((power + finesse + resistance) / 3)).padStart(3)}   power ${power}, finesse ${finesse}, resistance ${resistance}   ${pool} ${this.sheets.left(self.id, pool)} of ${this.sheets.size(self.id, pool)}`;
     });
-    const skills = skillsOf(this.content, regionOf(this.place())).map((skill) => `${skill.name} ${this.sheets.learnedLevel(self.id, skill) ?? UNTRAINED}`);
+    const skills = skillsOf(this.content, regionOf(this.place())).map((skill) => {
+      const level = this.sheets.learnedLevel(self.id, skill) ?? UNTRAINED;
+      const brought = this.sheets.broughtLevel(self.id, skill);
+      return `${skill.name} ${level}${brought?.level === level ? ` (from ${brought.from.name})` : ""}`;
+    });
     this.tell("code", plain([...rows, ...(skills.length ? ["", `Skills here: ${skills.join(", ")}`] : [])].join("\n")));
   }
 
