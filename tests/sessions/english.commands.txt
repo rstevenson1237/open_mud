@@ -1,0 +1,30 @@
+time 9
+time stop
+dice 30
+What can I do?
+call me Robin
+enter Emberfall
+walk north and look at the fountain
+talk to Marta about the lamps
+go west, then read the ledger
+go back to the market square
+ask Marta about the cellar
+the first one
+head north
+pick up the rusty lantern and light it
+grab the wicks. Go south.
+don't give the lantern to Marta
+give the lanturn to Marta
+no
+should I give the lantern to Marta?
+drop lamp
+go down to the cellar
+look inside the strongbox, then head east
+fight Bram
+hit him again
+wait "6s"
+I give up
+dance with Bram
+xyzzy
+what am I carrying?
+return to the void

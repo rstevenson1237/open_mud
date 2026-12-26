@@ -1,4 +1,4 @@
-import { PlayerError } from "./command.ts";
+import { NotFoundError, PlayerError } from "./command.ts";
 
 export interface Named {
   id: string;
@@ -7,24 +7,29 @@ export interface Named {
 }
 
 /**
- * Finds the one thing a player means. An exact id wins, then a full name or
+ * Everything that a name could mean. An exact id wins, then a full name or
  * alias, then the start of any word in a name.
  */
-export function findNamed<Thing extends Named>(wanted: string, things: Thing[], nth?: number, whenMissing = `You see nothing called "${wanted}" here.`): Thing {
+export function matchNamed<Thing extends Named>(wanted: string, things: Thing[]): Thing[] {
   const word = fold(wanted);
   const tests: ((thing: Thing) => boolean)[] = [
     ({ id }) => id === word || id.slice(id.indexOf(":") + 1) === word,
     ({ name, aliases = [] }) => [name, ...aliases].some((known) => fold(known) === word),
     ({ name, aliases = [] }) => word !== "" && [name, ...aliases].some((known) => ` ${fold(known)}`.includes(` ${word}`)),
   ];
-  const matches = tests.map((test) => things.filter(test)).find((found) => found.length > 0) ?? [];
+  return tests.map((test) => things.filter(test)).find((found) => found.length > 0) ?? [];
+}
+
+/** Finds the one thing that a player means. */
+export function findNamed<Thing extends Named>(wanted: string, things: Thing[], nth?: number, whenMissing = `You see nothing called "${wanted}" here.`): Thing {
+  const matches = matchNamed(wanted, things);
   if (nth !== undefined) {
     const chosen = matches[nth - 1];
     if (chosen) return chosen;
     if (matches.length) throw new PlayerError(`There are only ${matches.length} of those here.`);
   }
   const [first, second] = matches;
-  if (!first) throw new PlayerError(whenMissing);
+  if (!first) throw new NotFoundError(whenMissing);
   if (second) {
     const list = matches.map(({ name }, index) => `${name} (nth=${index + 1})`).join(", ");
     throw new PlayerError(`Which one do you mean? ${list}`);

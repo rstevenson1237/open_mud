@@ -11,6 +11,8 @@ npm run dev
 
 Open the address it prints. You arrive in the void as a ghost, who can look and travel but not touch or speak. Type `create character "Robin"` to take part, then `go emberfall`. In the square, try `talk marta` and `ask marta about="the old cellar"`. `help` lists every command.
 
+**Plain English:** you can also type `pick up the lantern and go north` or `ask Marta about the cellar`. The game shows the strict command it understood in brackets, so you can learn as you play. When a sentence could mean several things, it asks which. It asks for a yes before it deletes, undoes or publishes anything, or when it is unsure what you mean to give away. It runs in your browser and uses no AI service.
+
 **Contests:** `attack bram` starts a fight, `argue bram` an argument and `outwit moth` a contest of wits. They share one set of rules. Moves resolve together on a steady beat, every 6 seconds unless the region says otherwise, so fast typing gives no advantage. You repeat your last move until you choose another. `defend`, `concede` and simply walking away all work.
 
 **Skills:** `stats` shows your nine stats and your skills, which improve when you use them and the outcome was in doubt. In the void, a new character can share out points with `stats physical.power=60 social.power=20`.
@@ -106,6 +108,8 @@ In the KDL, start a new line or add `;` before `else`.
 | `src/browser/` | The site, and the solo world that runs in a Web Worker |
 | `src/server/` | A small in-memory server for testing with several people |
 | `tests/` | Tests, including recorded sessions that every host must repeat exactly |
+
+Commands are listed in `src/engine/command.ts`, and what people say for them in `src/engine/phrases.ts`. When the game misunderstands a sentence, add it to `tests/english/sentences.txt` first, then to the phrases.
 
 ## Test
 

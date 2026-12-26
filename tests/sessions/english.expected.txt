@@ -1,0 +1,156 @@
+title: The Void
+art: A scatter of stars. In the middle are the words: you are here.
+text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
+text: Open regions: Emberfall.
+notice: You are a ghost: you can look and travel, but not touch or speak. To take part, type create character "Your Name". For everything else, type help.
+text: It is 9:00, in the morning.
+text: It is 9:00, in the morning. Time is stopped.
+text: Every roll is now 30.
+notice: (help)
+title: Commands
+text: look lantern – Look around, or at one thing.
+text: go north – Leave by an exit, or enter a region from the void.
+text: take "rusty lantern" – Pick something up.
+text: drop lantern – Put something down.
+text: give lantern to=marta – Hand something over.
+text: use key on=chest – Use something, on its own or on something else.
+text: inventory – List what you carry.
+text: say Hello there – Speak. " is a shortcut.
+text: emote waves – Describe what you do. : is a shortcut.
+text: attack bram with=swords – Start a fight, or choose your next move in one.
+text: argue bram – Start an argument, or make your next point.
+text: outwit moth – Start a contest of wits, or make your next move.
+text: defend – Be harder to beat on the next beat, instead of attacking.
+text: concede – End a contest on your own terms.
+text: accept – Agree to another player's contest.
+text: search – Look for hidden things here.
+text: recipes – List what you can craft here, and what you need.
+text: craft lantern – Make something from what you carry.
+text: stats – Show your stats and skills. In the void, a new character can use stats physical.power=60 social.power=20.
+text: map – List the places you have been, and where their exits lead.
+text: routine greet { when enter; do "say Hello, {actor.name}!" } – Save an automatic response. routine alone lists them, and routine greet off, on or remove changes one.
+text: talk marta – Start a conversation.
+text: ask marta about="the lamps" – Ask about one thing.
+text: choose 1 – Pick what to say or do in a scene.
+text: time – Tell the time. Administrators can use time 20, time stop and time start.
+text: dice 30 – Fix every roll, for administrators testing. dice free undoes it.
+text: wait "10m" – Move time on, for administrators.
+text: who – List who is in the world.
+text: void – Return to the void from anywhere.
+text: home – Go to your home.
+text: characters – List your characters.
+text: play "Robin" – Switch to another of your characters.
+text: create character "Robin" – Make your character in the void. Elsewhere, make an item, location, character, scene, style or region.
+text: dig north old-mill – Make a new location, with exits both ways.
+text: change old-mill { name "The Mill" } – Change fields. #null removes one.
+text: remove old-mill – Remove something from the draft.
+text: show lantern – Show how something is written.
+text: edit lantern – Open something in the editor. edit file opens the whole region.
+text: check – List mistakes in this region.
+text: trace – Show which triggers ran here, which did not, and why.
+text: changes – Compare the draft with what is live.
+text: publish – Make the draft live.
+text: discard – Throw the draft away.
+text: history – List published versions.
+text: undo – Go back one version, or to one you name with to=.
+text: import – Read a file into a draft.
+text: export – Save this region as a file.
+text: help – Show this list.
+text: Plain English works too, such as: pick up the lantern and go north. The strict command it becomes is shown in brackets.
+text: Put names with spaces in quotes. Shortcuts: n, s, e, w, u, d, l and i.
+notice: (create character Robin)
+notice: You are now Robin.
+notice: (go emberfall)
+title: The Gatehouse
+text: Two squat towers hold up a gate that nobody has closed in years. Ivy has grown through the hinges. Over the arch someone has carved EMBERFALL, and under it, smaller, mind the step.
+text: Exits: north, void.
+notice: (go north)
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+text: Also here: Old Marta.
+notice: (look "Old Fountain")
+title: Old Fountain
+text: Water slides over a worn stone fish. Behind the basin, a draught comes from a low door that must lead to a cellar.
+notice: (ask "Old Marta" about=lamps)
+speech: Old Marta says, “Tobin lights them at six in the evening and snuffs them at six in the morning. You could set a clock by him, if anyone here owned one.”
+notice: (go west)
+title: The Old Library
+text: The shelves go up further than the ladders do. Dust hangs in the light, and nobody has whispered in here for so long that the quiet has become a rule.
+text: Exits: east.
+text: You see: Harbour Ledger.
+text: Also here: Moth.
+notice: (look "Harbour Ledger")
+title: Harbour Ledger
+text: Columns of dull cargo, until the last page: Twelve crates of lamp oil, moved by night. Behind the fountain. Ask nobody.
+notice: (go east)
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west.
+text: Also here: Old Marta.
+notice: (ask "Old Marta" about=cellar)
+speech: Old Marta says, “What cellar?”
+text: 1. Mention the last page of the ledger
+text: 2. Let it go
+notice: (choose 1)
+action: Mention the last page of the ledger
+speech: Old Marta says, “Then you read more than is good for you. Behind the fountain. The door sticks.”
+notice: (go north)
+title: Lamplighters' Row
+text: Narrow workshops lean together over the lane. Through each window you can see somebody bent over glass, and small careful fires.
+text: Exits: south, up.
+text: You see: Rusty Lantern, Bundle of Wicks.
+text: Also here: Tobin.
+notice: (take "Rusty Lantern")
+action: You take the Rusty Lantern.
+notice: (use "Rusty Lantern")
+text: The lantern catches with a small steady flame.
+notice: (take "Bundle of Wicks")
+action: You take the Bundle of Wicks.
+notice: (go south)
+title: Market Square
+text: Stalls crowd the old fountain, selling wicks, wax and hot chestnuts. Lamps hang from every awning, lit even at noon. A notice board leans by the north road.
+text: Exits: south, north, east, west, cellar.
+text: Also here: Old Marta.
+error: I follow plain requests only, not ones with words such as "not", "or", "if" and "except". Nothing was done.
+notice: Do you mean give "Rusty Lantern" to="Old Marta"? Type yes or no.
+text: All right.
+notice: Do you mean give "Rusty Lantern" to="Old Marta"? Type yes or no.
+action: You drop the Rusty Lantern.
+notice: (go cellar)
+title: The Smugglers' Cellar
+text: Low arches, wet sand, and twelve crates stacked with more care than honest people take. A lamp burns here, so somebody means to come back.
+text: Exits: up, east.
+text: Something metal glints between two crates: a strongbox.
+notice: (look Strongbox)
+title: Strongbox
+text: An iron box the size of a loaf. The lock is brass, and smells faintly of fish.
+notice: (go east)
+title: The Smugglers' Landing
+text: A plank jetty under the town, with black water moving below it. A crate serves as a desk. The planks have been lifted and laid again, more than once.
+text: Exits: west.
+text: Also here: Bram.
+speech: Bram says, “Wrong door, friend.”
+notice: (attack Bram)
+action: Robin squares up to Bram.
+speech: Bram says, “Suit yourself.”
+notice: (attack Bram)
+text: You get ready.
+text: Time passes.
+action: Robin cuts at Bram. Bram loses 5 health.
+action: Bram swings at Robin. Robin loses 6 health.
+text: Your health is 22 of 28. Bram's health is steady.
+notice: (concede)
+action: Robin concedes.
+notice: Your Swords improves to 22.
+speech: Bram says, “Off you go, then.”
+notice: (emote dances with Bram)
+action: Robin dances with Bram
+error: I did not understand that. Try: look around. Type help for everything you can do.
+notice: (inventory)
+text: You are carrying: Bundle of Wicks.
+notice: (void)
+title: The Void
+art: A scatter of stars. In the middle are the words: you are here.
+text: There is no floor here and no need for one. Soft light drifts past without a source, and every voice sounds close. This is the place between places.
+text: Open regions: Emberfall.

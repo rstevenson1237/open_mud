@@ -26,7 +26,7 @@ async function type(page: Page, line: string): Promise<void> {
   await expect(page.locator("#log > .typed:last-child")).toHaveCount(0);
 }
 
-for (const session of ["first-visit", "building", "living", "contests"]) test(`gives the recorded output of the ${session} session`, async ({ page }) => {
+for (const session of ["first-visit", "building", "living", "contests", "english"]) test(`gives the recorded output of the ${session} session`, async ({ page }) => {
   await open(page);
   for (const line of (await readFile(sessionFile(session, "commands"), "utf8")).trimEnd().split("\n")) await type(page, line);
   const heard = await page.locator(".entry:not(.typed):not(.art)").evaluateAll((entries) =>

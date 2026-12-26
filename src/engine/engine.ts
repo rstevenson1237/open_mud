@@ -3,13 +3,15 @@
 import { build, Builder } from "./builder.ts";
 import type { ClientAction, EditorSave } from "./builder.ts";
 import { hourOf, nextStartOf, partOfDay, readDuration, WORLD_HOUR, worldTime } from "./clock.ts";
-import { parseCommand, PlayerError, VERBS } from "./command.ts";
+import { NotFoundError, parseCommand, PlayerError, VERBS, writeCommand } from "./command.ts";
 import type { Command, Verb } from "./command.ts";
 import { findSkill, skillsOf, VOID } from "./content.ts";
 import type { Art, Content, Exit, Item, Location, Region, Resident } from "./content.ts";
+import { clausesOf, isQuestion, readAnswer, readClause } from "./english.ts";
+import type { Mentions, Question, Reading, Sight } from "./english.ts";
 import { plain, readMarkup } from "./markup.ts";
 import type { Part } from "./markup.ts";
-import { checkCharacterName, cleanSpeech, findNamed, fold, says } from "./names.ts";
+import { checkCharacterName, cleanSpeech, findNamed, fold, matchNamed, says } from "./names.ts";
 import type { Named } from "./names.ts";
 import { SLUG } from "./fields.ts";
 import { endBeat, nextBeat, requestBeat } from "./beats.ts";
@@ -51,6 +53,15 @@ export interface Outcome {
   content?: Content;
   /** What triggers did, for `trace`. */
   notes: Note[];
+  /** Where the conversation with the player's own words has got to. */
+  dialogue?: { user: string } & Dialogue;
+}
+
+/** What a player's next line may refer back to. It is not saved. */
+interface Dialogue {
+  mentions: Mentions;
+  /** Asked, and not yet answered. The rest of the line waits with it. */
+  asked?: { question: Question; later: Reading[]; clauses: string[] };
 }
 
 interface Note {
@@ -80,6 +91,7 @@ export class Engine {
   private readonly present = new Set<string>();
   /** Recent notes for each region. They are not saved. */
   private readonly traces = new Map<string, string[]>();
+  private readonly dialogues = new Map<string, Dialogue>();
   private liveContent: Content;
 
   constructor(options: EngineOptions, records: Records) {
@@ -94,7 +106,9 @@ export class Engine {
 
   /** Works out what a command does. Nothing changes until `commit`. */
   run(user: string, line: string, now: string): Outcome {
-    return this.attempt(user, now, (turn) => turn.obey(parseCommand(line)));
+    const dialogue: Dialogue = { ...(this.dialogues.get(user) ?? { mentions: {} }) };
+    const outcome = this.attempt(user, now, (turn) => turn.hear(line, dialogue));
+    return { ...outcome, dialogue: { user, ...dialogue } };
   }
 
   importFile(user: string, name: string, text: string, now: string): Outcome {
@@ -113,6 +127,7 @@ export class Engine {
   disconnect(user: string, now: string): Outcome {
     const outcome = this.attempt(user, now, (turn) => turn.fadeAway());
     this.present.delete(user);
+    this.dialogues.delete(user);
     return outcome;
   }
 
@@ -135,6 +150,7 @@ export class Engine {
   commit(outcome: Outcome): void {
     applyChanges(this.records, outcome.changes);
     if (outcome.content) this.liveContent = outcome.content;
+    if (outcome.dialogue) this.dialogues.set(outcome.dialogue.user, outcome.dialogue);
     for (const { region, text } of outcome.notes) {
       this.traces.set(region, [...(this.traces.get(region) ?? []), text].slice(-TRACE_LINES));
     }
@@ -271,6 +287,122 @@ class Turn {
     this.contests = new Contests(this.stage);
     this.efforts = new Efforts(this.stage, this.reactions);
     this.routines = new Routines(this.stage);
+  }
+
+  /** Carries out what a player typed: an answer, a strict command, or plain English. */
+  hear(line: string, dialogue: Dialogue): void {
+    const { asked } = dialogue;
+    delete dialogue.asked;
+    const answer = asked && this.answerTo(asked.question, line);
+    if (answer === "no") return this.tell("text", plain("All right."));
+    if (asked && answer) return this.follow([answer, ...asked.later], asked.clauses, dialogue);
+
+    let command: Command | undefined;
+    const undo = this.stage.mark();
+    try {
+      command = parseCommand(line);
+      this.mention(command, dialogue);
+      return this.obey(command);
+    } catch (error) {
+      if (!(error instanceof PlayerError) || isCode(line)) throw error;
+      undo();
+      const english = this.readEnglish(line, dialogue, command, error);
+      this.follow(english.readings, english.clauses, dialogue);
+    }
+  }
+
+  private answerTo(question: Question, line: string): Command | "no" | undefined {
+    return question.options.find(({ command }) => writeCommand(command) === line.trim())?.command ?? readAnswer(question, line);
+  }
+
+  /** Reads a line that the strict command line refused. If the words were a command all the same, its own complaint stands. */
+  private readEnglish(line: string, { mentions }: Dialogue, strict: Command | undefined, refusal: PlayerError): { readings: Reading[]; clauses: string[] } {
+    try {
+      const sight = this.sight();
+      const [first = "", ...clauses] = clausesOf(line, sight);
+      const readings = readClause(first, sight, mentions, false);
+      const isNews = !strict || refusal instanceof NotFoundError || readings.some((reading) => isQuestion(reading) || reading.verb !== strict.verb);
+      if (isNews) return { readings, clauses };
+    } catch (error) {
+      if (!(error instanceof PlayerError) || !strict) throw error;
+    }
+    throw refusal;
+  }
+
+  /** Does each thing in turn, and stops to ask, or at the first that fails. */
+  private follow(readings: Reading[], clauses: string[], dialogue: Dialogue): void {
+    const [reading, ...later] = readings;
+    if (!reading) {
+      const [clause, ...rest] = clauses;
+      if (clause !== undefined) this.tryStep(() => this.follow(readClause(clause, this.sight(), dialogue.mentions, true), rest, dialogue));
+      return;
+    }
+    if (isQuestion(reading)) {
+      dialogue.asked = { question: reading, later, clauses };
+      return this.askWhich(reading);
+    }
+    const line = writeCommand(reading);
+    this.tell("notice", [{ text: "(" }, { text: line, command: line }, { text: ")" }]);
+    this.mention(reading, dialogue);
+    if (this.tryStep(() => this.obey(reading))) this.follow(later, clauses, dialogue);
+  }
+
+  /** Undoes a step that the player got wrong, and says why. Earlier steps stand. */
+  private tryStep(act: () => void): boolean {
+    const undo = this.stage.mark();
+    try {
+      act();
+      return true;
+    } catch (error) {
+      if (!(error instanceof PlayerError)) throw error;
+      undo();
+      this.tell("error", plain(error.message));
+      return false;
+    }
+  }
+
+  private askWhich({ options }: Question): void {
+    const links = options.map(({ name, command }) => ({ text: name, command: writeCommand(command) }));
+    if (links.length > 1) return this.tellList("Which do you mean", links);
+    this.tell("notice", [{ text: "Do you mean " }, { ...links[0]!, text: links[0]!.command }, { text: "? Type yes or no." }]);
+  }
+
+  /** Remembers what a command names, for "it" and "them". */
+  private mention({ verb, args, text }: Command, dialogue: Dialogue): void {
+    const things = [...this.thingsHere(), ...this.othersHere()];
+    const named = (wanted: string | undefined): Named[] => (wanted === undefined ? [] : matchNamed<Named>(wanted, things));
+    const first = named(args[0]);
+    const people = new Set([...this.residentsHere(), ...this.othersHere()].map(({ id }) => id));
+    if (["look", "take", "drop", "give", "use"].includes(verb) && first.length === 1) dialogue.mentions = { ...dialogue.mentions, thing: first[0]!.id };
+    const person = [...named(verb === "give" ? text : undefined), ...(["look", "talk", "ask", "attack", "argue", "outwit"].includes(verb) ? first : [])].filter(({ id }) => people.has(id));
+    if (person.length === 1) dialogue.mentions = { ...dialogue.mentions, person: person[0]!.id };
+  }
+
+  /** What plain English may refer to: only what the player can perceive. */
+  private sight(): Sight {
+    const location = this.location();
+    const self = this.character();
+    const region = regionOf(this.place());
+    const visited = self ? this.draft.visited(self.id) : [];
+    const scene = self && this.content.scenes.get(this.draft.memory(self.id).facing?.scene ?? "");
+    const here = this.itemsAt(this.place());
+    return {
+      place: location?.name ?? this.region(VOID).name,
+      isVoid: !location,
+      exits: (location ? this.visibleExits(location) : []).map(({ name, to }) => ({
+        name, ...(visited.includes(to) && this.content.locations.has(to) && { leadsTo: this.content.locations.get(to)!.name }),
+      })),
+      regions: this.openRegions(),
+      loose: here.filter(({ fixed }) => !fixed),
+      fixed: here.filter(({ fixed }) => fixed),
+      carried: this.carried(),
+      people: [...this.residentsHere(), ...this.othersHere()],
+      skills: skillsOf(this.content, region),
+      recipes: this.efforts.recipesFor(region),
+      mine: this.myCharacters().map(([id, { name }]) => ({ id, name })),
+      choices: scene ? (this.draft.memory(self.id).facing?.choices ?? []).flatMap((index) => scene.choices[index]?.label ?? []) : [],
+      content: this.isAuthor(this.user, region) && region !== VOID ? this.builder().names() : [],
+    };
   }
 
   obey(command: Command): void {
@@ -489,7 +621,7 @@ class Turn {
     const location = this.location();
     if (!location) return this.enterRegion(wanted);
     const exit = location.exits.find(({ name }) => name === fold(wanted));
-    if (!exit) throw new PlayerError(`There is no exit called "${wanted}" here.`);
+    if (!exit) throw new NotFoundError(`There is no exit called "${wanted}" here.`);
     const isMissing = exit.to !== VOID && !this.content.locations.has(exit.to);
     if (isMissing || !this.mayEnter(this.region(regionOf(exit.to)))) throw new PlayerError("That way is closed.");
     const from = this.place();
@@ -1097,6 +1229,7 @@ class Turn {
     for (const { example, help } of Object.values(VERBS)) {
       this.tell("text", [{ text: example, command: example }, { text: ` – ${help}.` }]);
     }
+    this.tell("text", plain('Plain English works too, such as: pick up the lantern and go north. The strict command it becomes is shown in brackets.'));
     this.tell("text", plain("Put names with spaces in quotes. Shortcuts: n, s, e, w, u, d, l and i."));
   }
 
@@ -1127,4 +1260,9 @@ function shortId(id: string): string {
 
 function lookLink({ name }: Named): Part {
   return { text: name, command: `look ${JSON.stringify(name)}` };
+}
+
+/** Fields and named values belong to the strict command line alone. */
+function isCode(line: string): boolean {
+  return /[{}=]/.test(line);
 }

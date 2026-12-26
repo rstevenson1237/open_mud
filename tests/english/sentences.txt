@@ -1,0 +1,531 @@
+# The sentences that plain English is measured by. Under each place, a sentence
+# is followed by the strict commands it must become. "ask" means that the game
+# must ask first, and "nothing" that it must do nothing.
+#
+# When the game misunderstands something that people really type, add it here.
+
+[ghost]
+what do i do => help
+help me please => help
+I'm stuck => help
+where am I? => look
+create a character called Robin => create character Robin
+make a new character named Robin => create character Robin
+my name is Robin => create character Robin
+call me Robin => create character Robin
+enter Emberfall => go emberfall
+go to emberfall => go emberfall
+take me to Emberfall please => go emberfall
+let's visit emberfall => go emberfall
+how do I start? => help
+hello => say hello
+what is this place => look
+can I go to Emberfall => ask
+I want to be called Robin => create character Robin
+create character Robin please => create character Robin
+go into emberfall => go emberfall
+I need help => help
+what are my options => help
+can you help me => help
+make me a character called Robin => create character Robin
+jump into emberfall => go emberfall
+how does this game work => help
+I'd like to visit Emberfall => go emberfall
+let me create a character named Robin => create character Robin
+
+[void]
+who am I => characters
+who is online? => who
+who else is playing => who
+show my characters => characters
+play as Robin => play Robin
+go home => home
+take me home => home
+I want to go home => home
+what time is it? => time
+travel to emberfall and look around => go emberfall; look
+show me my skills => stats
+how am I doing? => stats
+let me see my stats => stats
+what are my skills => stats
+bring me home => home
+start in emberfall => go emberfall
+is anyone else here? => who
+display my stats => stats
+let's go to Emberfall => go emberfall
+what characters do I have => characters
+who's playing right now => who
+let's head to emberfall now => go emberfall
+
+[square]
+look around => look
+take a look around => look
+what can I see? => look
+look at the fountain => look "Old Fountain"
+examine the old fountain => look "Old Fountain"
+x fountain => look "Old Fountain"
+inspect the notice board closely => look "Notice Board"
+read the notice board => look "Notice Board"
+take a look at Marta => look "Old Marta"
+what is the fountain? => look "Old Fountain"
+walk north => go north
+head east => go east
+go to the north => go north
+walk to the river steps => go east
+go to the gatehouse => go south
+go back to the gatehouse => go south
+run south => go south
+leave => ask
+leave by the west exit => go west
+go through the west exit => go west
+go west please => go west
+Please could you go north? => go north
+go north then south => go north; go south
+go north, south and east => go north; go south; go east
+quickly run north => go north
+climb up => nothing
+return to the void => void
+what am I carrying? => inventory
+check my inventory => inventory
+check my pockets => inventory
+what do I have => inventory
+show inventory => inventory
+drop the rusty lantern => drop "Rusty Lantern"
+put down the lantern => drop "Rusty Lantern"
+put the lantern down => drop "Rusty Lantern"
+leave the lantern here => drop "Rusty Lantern"
+drop the key and the lantern => drop "Brass Key"; drop "Rusty Lantern"
+drop everything => drop "Rusty Lantern"; drop "Brass Key"; drop "Bundle of Wicks"
+light the lantern => use "Rusty Lantern"
+turn on the lantern => use "Rusty Lantern"
+turn the lantern on => use "Rusty Lantern"
+light my lantern and go north => use "Rusty Lantern"; go north
+use the rusty lantern => use "Rusty Lantern"
+give the lantern to Marta => give "Rusty Lantern" to="Old Marta"
+give Marta the lantern => give "Rusty Lantern" to="Old Marta"
+hand the brass key to old marta => give "Brass Key" to="Old Marta"
+offer Marta my wicks => give "Bundle of Wicks" to="Old Marta"
+give it to Marta => ask
+give the key => nothing
+give the lanturn to Marta => ask
+should I give the key to Marta? => ask
+don't give the key to Marta => nothing
+give everything to Marta => nothing
+talk to Marta => talk "Old Marta"
+speak with the merchant => talk "Old Marta"
+chat with old marta => talk "Old Marta"
+greet marta => talk "Old Marta"
+talk to Marta about the old cellar => ask "Old Marta" about="old cellar"
+ask Marta about the cellar => ask "Old Marta" about=cellar
+ask marta about the lamps => ask "Old Marta" about=lamps
+ask Marta for some wax => ask "Old Marta" about=wax
+Marta, what is in the cellar? => ask "Old Marta" about="what is in the cellar"
+tell Marta about the smugglers => ask "Old Marta" about=smugglers
+ask Marta where the smugglers are => ask "Old Marta" about="where the smugglers are"
+Hello! => say Hello!
+hi there => say hi there
+shout Is anybody out there? => say Is anybody out there?
+yell help and run north => say help and run north
+whisper the secret to Marta => nothing
+wave => emote waves
+wave at Marta => emote waves at Marta
+smile => emote smiles
+bow to Marta => emote bows to Marta
+dance => emote dances
+attack Marta => nothing
+kill marta => attack "Old Marta"
+do not attack Marta => nothing
+search the square => search
+search for hidden things => search
+look for clues => search
+where have I been? => map
+show me the map => map
+what time is it => time
+what can I make? => recipes
+delete the fountain => ask
+undo that => ask
+destroy the world => nothing
+publish my changes => ask
+throw away my changes => ask
+sing a song => emote sings a song
+buy the wax from Marta => nothing
+sell the lantern => nothing
+the quick brown fox => nothing
+what is the meaning of life => nothing
+steal wax from Marta => nothing
+look at the zebra => nothing
+examine the fountian => ask
+examine the fountain and the notice board => look "Old Fountain"; look "Notice Board"
+go up north => go north
+proceed east => go east
+keep going north => go north
+move to the west => go west
+go towards the river => go east
+go inside the library => nothing
+use the north exit => go north
+look north => nothing
+look closely at the fountain => look "Old Fountain"
+have a look at the board => look "Notice Board"
+what does the notice board say? => look "Notice Board"
+tell me about the fountain => look "Old Fountain"
+describe the fountain => look "Old Fountain"
+who is Marta? => look "Old Marta"
+what does Marta look like => look "Old Marta"
+look at my lantern => look "Rusty Lantern"
+what's in my bag? => inventory
+what items do I have => inventory
+show me what I'm carrying => inventory
+list my items => inventory
+place the lantern on the ground => drop "Rusty Lantern"
+drop the lantern, the wicks and the key => drop "Rusty Lantern"; drop "Bundle of Wicks"; drop "Brass Key"
+get rid of the lantern => drop "Rusty Lantern"
+drop all my things => drop "Rusty Lantern"; drop "Brass Key"; drop "Bundle of Wicks"
+drink from the fountain => use "Old Fountain"
+throw the key at Marta => nothing
+throw the key into the fountain => use "Brass Key" on="Old Fountain"
+give Marta the brass key please => give "Brass Key" to="Old Marta"
+let Marta have the lantern => give "Rusty Lantern" to="Old Marta"
+give the lantern and the key to Marta => give "Rusty Lantern" to="Old Marta"; give "Brass Key" to="Old Marta"
+I'll give the wicks to the merchant => give "Bundle of Wicks" to="Old Marta"
+maybe give the key to Marta => ask
+show the key to Marta => nothing
+trade the lantern with Marta => nothing
+say hello to Marta => say hello to Marta
+speak to Marta => talk "Old Marta"
+have a chat with Marta => talk "Old Marta"
+talk with marta about lamps => ask "Old Marta" about=lamps
+can you ask Marta about the cellar? => ask "Old Marta" about=cellar
+inquire about the cellar => nothing
+ask about the lamps => nothing
+ask her about the lamps => nothing
+Marta, tell me about the lamps => ask "Old Marta" about=lamps
+how are you? => nothing
+good morning Marta => say good morning Marta
+laugh out loud => emote laughs out loud
+hug Marta => emote hugs Marta
+sit on the fountain => emote sits on the fountain
+sing => emote sings
+hurt Marta => attack "Old Marta"
+look around for a cellar => search
+is there anything hidden here? => search
+where is the library => nothing
+where am I now => look
+where do I go now? => help
+is it dark yet => time
+what's the time? => time
+wait a bit => nothing
+burn the library down => nothing
+break the fountain => nothing
+save => nothing
+quit => nothing
+remove everything => nothing
+go north and take the ladder => go north; go up
+go north, then come back => nothing
+go north and go up => go north; go up
+look at the fountain then ask Marta about the cellar => look "Old Fountain"; ask "Old Marta" about=cellar
+where are we => look
+what's around me? => look
+who else is here => look
+let's go north and then up => go north; go up
+walk up the north road => go north
+walk east to the river => go east
+turn around and leave => nothing
+north please => go north
+go north 2 times => nothing
+let me look at that fountain => look "Old Fountain"
+I want to read the notice => look "Notice Board"
+what's written on the board? => look "Notice Board"
+check out the fountain => look "Old Fountain"
+examine Marta => look "Old Marta"
+examine it => look "Bundle of Wicks"
+show me the lantern => look "Rusty Lantern"
+inspect my key => look "Brass Key"
+do I have the key => nothing
+what have I got => inventory
+open my bag => inventory
+turn off the lantern => use "Rusty Lantern"
+switch the lantern on please => use "Rusty Lantern"
+hold up the lantern => nothing
+drop my lantern here => drop "Rusty Lantern"
+leave the wicks => drop "Bundle of Wicks"
+drop the key by the fountain => drop "Brass Key"
+drop key & lantern => drop "Brass Key"; drop "Rusty Lantern"
+I want to give Marta the wicks => give "Bundle of Wicks" to="Old Marta"
+could you hand the lantern over to Marta => give "Rusty Lantern" to="Old Marta"
+give Marta her wicks back => ask
+give the key to the fountain => nothing
+give the red key to Marta => ask
+talk to Tobin => nothing
+talk to the woman => nothing
+talk to Marta and ask her about the cellar => talk "Old Marta"; ask "Old Marta" about=cellar
+ask Marta what she sells => ask "Old Marta" about="what she sells"
+question Marta about the smugglers => ask "Old Marta" about=smugglers
+ask Marta if she has any wax => ask "Old Marta" about="if she has any wax"
+tell Marta that I found the key => ask "Old Marta" about="I found the key"
+say goodbye to Marta => say goodbye to Marta
+goodbye Marta! => say goodbye Marta!
+nod => emote nods
+clap my hands => emote claps my hands
+jump up and down => emote jumps up and down
+search for a secret door => search
+look for a way into the cellar => search
+look behind the fountain => search
+search => search
+what can I build? => recipes
+how strong am I? => stats
+am I hurt? => stats
+kill everyone => nothing
+steal Marta's money => nothing
+set fire to Marta => nothing
+why is it so dark => nothing
+who made this game => nothing
+reset the world => nothing
+undo => nothing
+can you describe the square => look
+what's this place => look
+see the fountain => look "Old Fountain"
+take a closer look at the notice board => look "Notice Board"
+observe Marta => look "Old Marta"
+go to the lamplighters' row => go north
+head over to the library => go west
+go east, then west => go east; go west
+take the east exit => go east
+walk down to the river => go east
+let's leave town => void
+go away => nothing
+inventory please => inventory
+what's in my pockets? => inventory
+place the key on the ground => drop "Brass Key"
+drop the lamp => drop "Rusty Lantern"
+set the wicks down => drop "Bundle of Wicks"
+drop the lantern and pick it up again => drop "Rusty Lantern"; take "Rusty Lantern"
+give the brass key and the wicks to Marta => give "Brass Key" to="Old Marta"; give "Bundle of Wicks" to="Old Marta"
+return the key to Marta => give "Brass Key" to="Old Marta"
+give my lantern to the merchant => give "Rusty Lantern" to="Old Marta"
+let me talk to Marta => talk "Old Marta"
+start a conversation with Marta => talk "Old Marta"
+ask Marta about her wares => ask "Old Marta" about=wares
+Marta, where is the cellar? => ask "Old Marta" about="where is the cellar"
+ask the merchant about lamp oil => ask "Old Marta" about="lamp oil"
+say thank you => say thank you
+thanks Marta => say thanks Marta
+wave goodbye => emote waves goodbye
+bow deeply => emote bows deeply
+look for hidden doors => search
+investigate the fountain => search
+hunt for treasure => search
+wash my face in the fountain => nothing
+climb the fountain => nothing
+fill the lantern with oil => nothing
+what's the point of this => nothing
+marry Marta => nothing
+delete everything => nothing
+wait for Tobin => nothing
+sleep => nothing
+
+[row]
+take the lantern => take "Rusty Lantern"
+pick up the rusty lantern => take "Rusty Lantern"
+pick the lantern up => take "Rusty Lantern"
+grab the lantern => take "Rusty Lantern"
+get lantern => take "Rusty Lantern"
+I'd like to take the lantern => take "Rusty Lantern"
+take the lantern, please => take "Rusty Lantern"
+pick up that old lamp => ask
+take the lantern and the wicks => take "Rusty Lantern"; take "Bundle of Wicks"
+take the lantern, wicks => take "Rusty Lantern"; take "Bundle of Wicks"
+take everything => take "Rusty Lantern"; take "Bundle of Wicks"
+get all => take "Rusty Lantern"; take "Bundle of Wicks"
+pick up the lantern and go south => take "Rusty Lantern"; go south
+take the lantern and light it => take "Rusty Lantern"; use "Rusty Lantern"
+take the lantern, light it, then go up => take "Rusty Lantern"; use "Rusty Lantern"; go up
+Take the lantern. Go south. => take "Rusty Lantern"; go south
+get the lantern, go south and give it to Marta => take "Rusty Lantern"; go south; give "Rusty Lantern" to="Old Marta"
+take the bundle of wicks from the ground => take "Bundle of Wicks"
+steal the lantern => take "Rusty Lantern"
+take the workbench => take Workbench
+take everything except the wicks => nothing
+climb up to the watchtower => go up
+go upstairs => go up
+ask Tobin about the lamps => ask Tobin about=lamps
+speak to the lamplighter => talk Tobin
+look at him => nothing
+make a candle => craft Candle
+craft the bright lantern => craft "Bright Lantern"
+what can I craft here => recipes
+take teh lantern => ask
+tkae the lantern => ask
+pick the lantern and the wicks up => take "Rusty Lantern"; take "Bundle of Wicks"
+take both => nothing
+take lantern + wicks => take "Rusty Lantern"; take "Bundle of Wicks"
+pick up everything here => take "Rusty Lantern"; take "Bundle of Wicks"
+take everything and go south => take "Rusty Lantern"; take "Bundle of Wicks"; go south
+I pick up the lantern => take "Rusty Lantern"
+bring the lantern => take "Rusty Lantern"
+grab the lamp and head back to the square => take "Rusty Lantern"; go south
+put the lantern in my bag => take "Rusty Lantern"
+use the workbench to make a candle => craft Candle
+make me a candle => craft Candle
+light a candle => nothing
+get the lantern off the ground => take "Rusty Lantern"
+quickly grab the wicks => take "Bundle of Wicks"
+pick up lantern, pick up wicks, go south => take "Rusty Lantern"; take "Bundle of Wicks"; go south
+take the lantern then examine it => take "Rusty Lantern"; look "Rusty Lantern"
+grab the lantern & run => nothing
+take both the lantern and the wicks => take "Rusty Lantern"; take "Bundle of Wicks"
+can I make a candle here? => ask
+craft a lantern => craft "Bright Lantern"
+have a word with Tobin => talk Tobin
+what does Tobin know about the lamps => ask Tobin about=lamps
+take the rusty lantern and wicks => take "Rusty Lantern"; take "Bundle of Wicks"
+get the wicks and make a candle => take "Bundle of Wicks"; craft Candle
+lift the lantern => take "Rusty Lantern"
+take the lantern to Marta => ask
+light the lantern on the ground => use "Rusty Lantern"
+talk to Tobin about lighting the lamps => ask Tobin about="lighting the lamps"
+follow Tobin => nothing
+use workbench => use workbench
+craft something => nothing
+
+[cellar]
+open the strongbox => use Strongbox
+unlock the strongbox with the key => use "Brass Key" on=Strongbox
+open the box with the brass key => use "Brass Key" on=Strongbox
+use the key on the strongbox => use "Brass Key" on=Strongbox
+use the brass key to open the chest => use "Brass Key" on=Strongbox
+put the key in the strongbox => use "Brass Key" on=Strongbox
+try the key in the lock => nothing
+look inside the box => look Strongbox
+look in the box => look Strongbox
+go up to the market square => go up
+leave the cellar => ask
+put the brass key into the lock of the strongbox => use "Brass Key" on=Strongbox
+use key with box => use "Brass Key" on=Strongbox
+see what is in the box => look Strongbox
+insert the key in the box and turn it => use "Brass Key" on=Strongbox; use "Brass Key"
+climb the stairs => go up
+use the key => use "Brass Key"
+unlock it with the key => ask
+use my brass key on that box => use "Brass Key" on=Strongbox
+open the box => use Strongbox
+smash the strongbox => nothing
+use the key to unlock the box => use "Brass Key" on=Strongbox
+peek inside the strongbox => look Strongbox
+turn the key in the lock => ask
+leave through the east exit => go east
+
+[landing]
+fight Bram => attack Bram
+hit bram => attack Bram
+attack Bram with swords => attack Bram with=Swords
+punch him => nothing
+start a fight with Bram => attack Bram
+challenge Bram to a fight => attack Bram
+argue with Bram => argue Bram
+persuade Bram => argue Bram
+convince Bram to hand over the notebook => argue Bram
+try to reason with bram => argue Bram
+challenge Bram to a contest of wits => outwit Bram
+search the floor => search
+look under the planks => search
+leave => go west
+get out of here => go west
+beat up Bram => attack Bram
+attack the smuggler => ask
+talk Bram into giving me the notebook => argue Bram
+steal the notebook from Bram => nothing
+let's fight Bram => attack Bram
+throw a punch at Bram => attack Bram
+fight Bram using brawling => attack Bram with=Brawling
+talk some sense into Bram => argue Bram
+insult Bram => argue Bram
+wrestle Bram => attack Bram
+start an argument with Bram => argue Bram
+
+[fight]
+hit him again => attack Bram
+attack => attack
+defend myself => defend
+block => defend
+dodge => defend
+I give up => concede
+surrender => concede
+stop fighting => concede
+never surrender => nothing
+run away => go west
+argue with him => argue Bram
+attack again => attack
+keep fighting => attack
+I yield! => concede
+stop => nothing
+raise my shield => nothing
+punch Bram in the face => attack Bram
+hit Bram => attack Bram
+kick him => attack Bram
+defend => defend
+get away => go west
+calm down => nothing
+try to persuade him => argue Bram
+strike back => attack
+hide => nothing
+keep attacking him => attack Bram
+I surrender! => concede
+
+[talk]
+1 => choose 1
+option 2 => choose 2
+the second one => choose 2
+pick the first => choose 1
+let it go => choose 2
+Mention the last page of the ledger => choose 1
+I choose the first option => choose 1
+number 2 please => choose 2
+Let it go. => choose 2
+the first one please => choose 1
+3 => choose 3
+mention the ledger => nothing
+option 1 please => choose 1
+
+[home]
+delete the bench => ask
+remove the old bench => ask
+discard my changes => ask
+what have I changed? => changes
+show my changes => changes
+check for mistakes => check
+export this region => export
+import a file => import
+edit the bench => edit "Old Bench"
+show me my routines => routine
+remove the bench => ask
+get rid of the bench => ask
+make a chair => nothing
+publish => publish
+undo my last change => ask
+delete the old bench => ask
+publish it => ask
+
+[fair]
+take the ball => ask
+take the red ball => take "Red Ball"
+take the red one => take "Red Ball"
+take the rope and anchor sign => take "Rope and Anchor Sign"
+take the red ball and the rope and anchor sign => take "Red Ball"; take "Rope and Anchor Sign"
+take a pie => take pie-one
+talk to Ann => ask
+talk to Ann Baker => talk "Ann Baker"
+pick up the red ball and give it to Tom => take "Red Ball"; give "Red Ball" to=Tom
+take the red ball and give it to Ann => take "Red Ball"; ask
+take the red ball or the blue ball => nothing
+go to the pond => nothing
+take the blue one => take "Blue Ball"
+take both balls => ask
+greet Ann the fisher => ask
+take the read ball => ask
+pick up a ball => ask
+get the sign => take "Rope and Anchor Sign"
+take the balls => ask
+give Tom the red ball => nothing
+get the blue ball and the sign => take "Blue Ball"; take "Rope and Anchor Sign"
+speak with Ann Fisher => talk "Ann Fisher"
+grab a ball and give it to Tom => ask

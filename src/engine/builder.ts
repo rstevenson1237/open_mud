@@ -291,11 +291,16 @@ export class Builder {
     if (after !== undefined) return { region: this.mustBuildIn(before), id: after };
     if (this.at.shelf.has(before) && before !== this.at.region) return { region: this.mustBuildIn(before), id: before };
     const region = this.mustBuildIn(this.at.region);
-    const things = readNodes(this.at.shelf.workingText(region)).slice(1).map((node): Named => {
+    return { region, id: localId(findNamed(wanted, this.names()).id, region) };
+  }
+
+  /** Everything written in the current region, drafts included. */
+  names(): Named[] {
+    const { region, shelf } = this.at;
+    return readNodes(shelf.workingText(region)).slice(1).map((node): Named => {
       const id = String(node.args[0]);
       return { id: `${region}:${id}`, name: textOf(node, "name") ?? id, aliases: wordsOf(node, "alias") };
     });
-    return { region, id: localId(findNamed(wanted, things).id, region) };
   }
 
   /** The region meant, if the user may build there. */
