@@ -31,7 +31,7 @@ describe("the host", () => {
 
   test("forgets a command that could not be saved, and tells nobody", async () => {
     const save = vi.fn(working.save);
-    const host = await Host.open({ shipped }, { ...working, save });
+    const host = await Host.open({ shipped }, { ...working, save }, () => {});
     const heard: FromHost[] = [];
     await host.connect("ann", (message) => heard.push(message));
     save.mockRejectedValueOnce(new Error("disk full"));
@@ -43,7 +43,7 @@ describe("the host", () => {
   });
 
   test("restores a backup, and keeps the world when a file is damaged", async () => {
-    const host = await Host.open({ shipped }, working);
+    const host = await Host.open({ shipped }, working, () => {});
     await host.connect("ann", () => {});
     await host.command("ann", 'create character "Ann"');
     const backup = await host.backup();

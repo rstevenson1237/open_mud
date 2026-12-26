@@ -1,0 +1,41 @@
+time 9
+time stop
+create character "Robin"
+go emberfall
+north
+wait "3s"
+look marta
+talk marta
+ask marta about="the old cellar"
+choose 2
+choose 1
+say Tell me about the cellar.
+ask marta about="cats"
+east
+take key
+use key
+west
+north
+talk tobin
+take lantern
+use lantern
+give lantern to=tobin
+up
+talk hale
+give key to=hale
+inventory
+down
+south
+ask marta about="cellar"
+choose 1
+look
+go cellar
+use token on=strongbox
+up
+time 18
+wait "10m"
+time 20
+look
+north
+talk marta
+trace

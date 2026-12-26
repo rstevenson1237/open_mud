@@ -30,6 +30,9 @@ export type ToHost =
   | { type: "backup" }
   | { type: "restore"; text: string };
 
+/** The longest delay that every host's timer can hold. */
+const LONGEST_DELAY_MS = 2 ** 31 - 1;
+
 export type Send = (message: FromHost) => void;
 
 export class Host {
@@ -40,16 +43,27 @@ export class Host {
   private records: Records;
   /** Work runs one piece at a time, in the order it arrived. */
   private queue: Promise<unknown> = Promise.resolve();
+  private alarm: ReturnType<typeof setTimeout> | undefined;
+  private isClosed = false;
+  private readonly reportFailure: (error: unknown) => void;
 
-  private constructor(options: EngineOptions, storage: Storage, records: Records) {
+  private constructor(options: EngineOptions, storage: Storage, records: Records, reportFailure: (error: unknown) => void) {
+    this.reportFailure = reportFailure;
     this.options = options;
     this.storage = storage;
     this.records = records;
     this.engine = new Engine(options, records);
   }
 
-  static async open(options: EngineOptions, storage: Storage): Promise<Host> {
-    return new Host(options, storage, await storage.load());
+  /** `reportFailure` hears of anything that goes wrong when nobody asked for it, such as a timer. */
+  static async open(options: EngineOptions, storage: Storage, reportFailure: (error: unknown) => void): Promise<Host> {
+    return new Host(options, storage, await storage.load(), reportFailure);
+  }
+
+  /** Stops the world's own timers. */
+  close(): void {
+    this.isClosed = true;
+    clearTimeout(this.alarm);
   }
 
   connect(user: string, send: Send): Promise<void> {
@@ -98,7 +112,7 @@ export class Host {
   }
 
   /** Saves first. If saving fails, the command never happened and nobody hears of it. */
-  private async settle(user: string, outcome: Outcome): Promise<void> {
+  private async settle(user: string | undefined, outcome: Outcome): Promise<void> {
     if (outcome.changes.length) await this.storage.save(outcome.changes);
     this.engine.commit(outcome);
     if (outcome.content) for (const send of this.senders.values()) send(this.styles());
@@ -106,10 +120,21 @@ export class Host {
     for (const [to, messages] of byUser) {
       this.senders.get(to)?.({ type: "output", messages: messages.map(({ to: _, ...message }) => message) });
     }
-    if (outcome.action) this.senders.get(user)?.({ type: "action", action: outcome.action });
-    for (const affected of new Set([user, ...byUser.keys()])) {
+    if (outcome.action && user !== undefined) this.senders.get(user)?.({ type: "action", action: outcome.action });
+    for (const affected of new Set([...(user === undefined ? [] : [user]), ...byUser.keys()])) {
       this.senders.get(affected)?.({ type: "surroundings", surroundings: this.engine.surroundings(affected) });
     }
+    this.setAlarm();
+  }
+
+  /** Wakes when the next trigger is due. */
+  private setAlarm(): void {
+    clearTimeout(this.alarm);
+    const delay = this.isClosed ? undefined : this.engine.untilNextDue(now());
+    if (delay === undefined) return;
+    this.alarm = setTimeout(() => {
+      this.enqueue(() => this.settle(undefined, this.engine.passTime(now()))).catch(this.reportFailure);
+    }, Math.min(delay, LONGEST_DELAY_MS));
   }
 
   private styles(): FromHost {

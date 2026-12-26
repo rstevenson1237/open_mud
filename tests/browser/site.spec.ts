@@ -26,7 +26,7 @@ async function type(page: Page, line: string): Promise<void> {
   await expect(page.locator("#log > .typed:last-child")).toHaveCount(0);
 }
 
-for (const session of ["first-visit", "building"]) test(`gives the recorded output of the ${session} session`, async ({ page }) => {
+for (const session of ["first-visit", "building", "living"]) test(`gives the recorded output of the ${session} session`, async ({ page }) => {
   await open(page);
   for (const line of (await readFile(sessionFile(session, "commands"), "utf8")).trimEnd().split("\n")) await type(page, line);
   const heard = await page.locator(".entry:not(.typed):not(.art)").evaluateAll((entries) =>
@@ -172,6 +172,15 @@ test("a region goes out as a file and comes back in", async ({ page }) => {
   await type(page, "publish emberfall");
   await type(page, "go emberfall");
   await expect(page.locator(".title").last()).toHaveText("The Water Gate");
+});
+
+test("characters act by themselves, and a delay survives a reload", async ({ page }) => {
+  await open(page);
+  for (const line of ['create character "Robin"', "time 9", "go emberfall", "time stop", "north"]) await type(page, line);
+  await page.reload();
+  await expect(page.locator(".title")).toHaveText("Market Square");
+  await type(page, "time start");
+  await expect(page.locator(".speech").last()).toHaveText("Old Marta says, “New face. Mind the fountain.”", { timeout: 10_000 });
 });
 
 test("a command can run over several lines", async ({ page }) => {

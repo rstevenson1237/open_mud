@@ -1,6 +1,6 @@
 # Open Mud
 
-A text world that runs in your browser, where almost everything is content that people can write. So far it has the void, one small region to explore, a home of your own to build in, and a world that saves itself.
+A text world that runs in your browser, where almost everything is content that people can write. So far it has the void, one small region whose people talk, remember and keep a schedule, a home of your own to build in, and a world that saves itself.
 
 ## Play
 
@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Open the address it prints. You arrive in the void as a ghost, who can look and travel but not touch or speak. Type `create character "Robin"` to take part, then `go emberfall`. `help` lists every command.
+Open the address it prints. You arrive in the void as a ghost, who can look and travel but not touch or speak. Type `create character "Robin"` to take part, then `go emberfall`. In the square, try `talk marta` and `ask marta about="the old cellar"`. `help` lists every command.
 
 Your world is saved in your browser after each command. Browsers can clear saved data, so use **Back up** now and then.
 
@@ -41,7 +41,43 @@ location old-mill {
 }
 ```
 
-`npm run check` finds mistakes and names the file and line. The game understands `pack`, `region`, `location`, `item` and `style` so far. A file is named after its pack.
+`npm run check` finds mistakes and names the file and line. The game understands `pack`, `region`, `location`, `item`, `character`, `scene` and `style` so far. A file is named after its pack.
+
+## Make things react
+
+A trigger says when something happens and what follows. Regions, locations, exits, items and characters can all have them. `when` reacts afterwards, and `before` can stop the action.
+
+```kdl
+character old-marta {
+  name "Old Marta"
+  description "She sells wicks, wax and opinions."
+  in market-square
+  when time at=20 { move self to=lamplighters-row }
+  when hear match="cellar" needs="not actor.memory.trusted" {
+    emote "pretends not to hear."
+  }
+  when give item=brass-key {
+    say "Thank you, {actor.name}."
+    set actor.memory.trusted #true
+    after "3s" { reveal exit=market-square.cellar to=actor }
+  }
+}
+```
+
+| Part | Choices |
+| --- | --- |
+| Events | `enter`, `leave`, `look`, `hear`, `talk`, `take`, `drop`, `give`, `use`, `tick every="10m"`, `time at=20`, `signal name=…`. An exit has only `use`. |
+| Limits on when | `needs="…"`, `chance=25`, `once=actor`, `once=ever`, and `match=`, `item=`, `on=` or `exit=` where they fit |
+| Actions | `say`, `emote`, `describe`, `stop`, `move`, `create`, `remove`, `set`, `add`, `reveal`, `signal`, `scene`, `if` and `else`, `each visitor`, `after` |
+| Conditions | `actor.memory.x`, `self.memory.x`, `region.memory.x`, `actor.has(item)`, `here(character)`, `time.hour`, `time.part`, `actor.name`, with `and`, `or`, `not`, brackets and comparisons. Put text in single quotes. |
+
+A `scene` is a conversation that a character offers, with a topic, conditions and choices. `packs/emberfall.md` has examples of everything.
+
+In the KDL, start a new line or add `;` before `else`.
+
+**Time:** a day in the world lasts two real hours. A region sleeps while nobody is in it, and each timer catches up once when somebody arrives. Administrators can test with `time 20`, `time stop`, `time start` and `wait "10m"`.
+
+**Mistakes:** `trace` shows which triggers ran, which did not, and why. A trigger that never ends is stopped and everything it did is undone. After three failures it is switched off until you publish the region again.
 
 ## Find your way around
 

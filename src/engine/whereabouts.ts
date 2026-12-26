@@ -1,0 +1,110 @@
+// Works out where everyone and everything is, from content and what has
+// happened since.
+import { VOID } from "./content.ts";
+import type { Content, Item, Resident } from "./content.ts";
+import type { Named } from "./names.ts";
+import { itemKey, NOWHERE, residentKey } from "./state.ts";
+import type { Character, Draft } from "./state.ts";
+
+export type Player = Named & Character;
+
+export class Whereabouts {
+  private readonly draft: Draft;
+  private readonly present: ReadonlySet<string>;
+  private readonly current: () => Content;
+
+  /** The content can change during a turn, so it is asked for each time. */
+  constructor(current: () => Content, draft: Draft, present: ReadonlySet<string>) {
+    this.current = current;
+    this.draft = draft;
+    this.present = present;
+  }
+
+  player(user: string): Player | undefined {
+    const id = this.draft.user(user)?.character;
+    const character = id === undefined ? undefined : this.draft.character(id);
+    return id !== undefined && character ? { id, ...character } : undefined;
+  }
+
+  /** Where a user is. Falls back to the entrance when content has removed the place. */
+  placeOf(user: string): string {
+    return this.standing(this.player(user)?.at ?? this.draft.user(user)?.ghostAt ?? VOID);
+  }
+
+  usersAt(place: string): string[] {
+    return [...this.present].filter((user) => this.placeOf(user) === place);
+  }
+
+  usersIn(region: string): string[] {
+    return [...this.present].filter((user) => regionOf(this.placeOf(user)) === region);
+  }
+
+  playersAt(place: string): Player[] {
+    return this.usersAt(place).flatMap((user) => this.player(user) ?? []);
+  }
+
+  residentsAt(place: string): Resident[] {
+    return [...this.current().residents.values()].filter((resident) => this.whereResident(resident) === place);
+  }
+
+  /** Items in a location, or held by a character. */
+  itemsAt(place: string): Item[] {
+    return this.items().filter((item) => this.whereItem(item) === place);
+  }
+
+  /** Every item there is, with copies and removed items that are still held. */
+  items(): Item[] {
+    const retired = this.draft.withPrefix("retired/").flatMap(([, record]) => (record.kind === "retired" ? [record.item] : []));
+    const originals = new Map([...this.current().items, ...retired.map((item) => [item.id, item] as const)]);
+    const copies = this.draft.withPrefix("copy/").flatMap(([id, record]) => {
+      const original = record.kind === "copy" ? originals.get(record.of) : undefined;
+      return original ? [{ ...original, id }] : [];
+    });
+    return [...originals.values(), ...copies];
+  }
+
+  /** The location of a location, exit, item or resident. Items count as where their holder is. */
+  locationOf(id: string): string | undefined {
+    const { locations, residents } = this.current();
+    const place = id.split(".")[0]!;
+    if (locations.has(place) || place === VOID) return place;
+    const resident = residents.get(id);
+    if (resident) return this.whereResident(resident);
+    const player = this.draft.character(id);
+    if (player) return player.awake ? this.standing(player.at) : undefined;
+    const item = this.items().find((known) => known.id === id);
+    const holder = item && this.whereItem(item);
+    return holder === undefined || holder === NOWHERE ? undefined : this.locationOf(holder);
+  }
+
+  whereResident({ id, startsIn }: Resident): string {
+    const moved = this.draft.get(residentKey(id));
+    return moved?.kind === "resident" && this.current().locations.has(moved.at) ? moved.at : startsIn;
+  }
+
+  /** An item goes back to its first place if whatever held it no longer exists. */
+  private whereItem(item: Item): string {
+    const { locations, residents, regions } = this.current();
+    const isCopy = item.id.includes("@");
+    const first = isCopy ? (regions.get(item.region)?.entrance ?? NOWHERE) : (item.startsIn ?? NOWHERE);
+    const moved = this.draft.get(itemKey(item.id));
+    if (moved?.kind !== "item") return first;
+    if (moved.at === NOWHERE || locations.has(moved.at)) return moved.at;
+    const isHeld = this.draft.character(moved.at) !== undefined || residents.has(moved.at);
+    return isHeld && !item.fixed ? moved.at : first;
+  }
+
+  private standing(at: string): string {
+    const { locations, regions } = this.current();
+    return locations.has(at) ? at : (regions.get(regionOf(at))?.entrance ?? VOID);
+  }
+}
+
+export function regionOf(id: string): string {
+  return id.split(":")[0] ?? VOID;
+}
+
+/** The content that a copy came from, or the id itself. */
+export function originalOf(id: string): string {
+  return id.split("@")[0]!;
+}
