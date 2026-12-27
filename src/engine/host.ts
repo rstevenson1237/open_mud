@@ -16,7 +16,7 @@ export interface Storage {
 
 export type FromHost =
   | { type: "styles"; styles: Style[] }
-  | { type: "output"; messages: Omit<Message, "to">[] }
+  | { type: "output"; messages: Omit<Message, "to" | "by">[] }
   | { type: "action"; action: ClientAction }
   | { type: "surroundings"; surroundings: Surroundings }
   | { type: "backup"; text: string }
@@ -120,11 +120,11 @@ export class Host {
     if (outcome.content) for (const send of this.senders.values()) send(this.styles());
     const byUser = Map.groupBy(outcome.messages, ({ to }) => to);
     for (const [to, messages] of byUser) {
-      this.senders.get(to)?.({ type: "output", messages: messages.map(({ to: _, ...message }) => message) });
+      this.senders.get(to)?.({ type: "output", messages: messages.map(({ to: _, by: __, ...message }) => message) });
     }
     if (outcome.action && user !== undefined) this.senders.get(user)?.({ type: "action", action: outcome.action });
     for (const affected of new Set([...(user === undefined ? [] : [user]), ...byUser.keys()])) {
-      this.senders.get(affected)?.({ type: "surroundings", surroundings: this.engine.surroundings(affected) });
+      this.senders.get(affected)?.({ type: "surroundings", surroundings: this.engine.surroundings(affected, now()) });
     }
     this.setAlarm();
   }

@@ -1,5 +1,6 @@
 // The multi-user server: the site, logins, and one shared world.
-import { mkdir, readdir, rm } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, readdir, rename, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -9,7 +10,7 @@ import type { EngineOptions } from "../engine/engine.ts";
 import { Host } from "../engine/host.ts";
 import { AccountError, Accounts, ADMIN, SESSION_MS } from "./accounts.ts";
 import type { Account } from "./accounts.ts";
-import { openDatabase, worldStorage, WorldTakenError } from "./database.ts";
+import { markInUse, openDatabase, worldStorage, WorldTakenError } from "./database.ts";
 import { BusyError } from "./passwords.ts";
 import { Players } from "./players.ts";
 import type { SiteFile } from "./site.ts";
@@ -60,6 +61,7 @@ class RequestError extends Error {
 export async function startServer(options: ServerOptions): Promise<Server> {
   const { file, port, host: network = "127.0.0.1", site, world, log = console.error } = options;
   if (options.address) checkAddress(options.address);
+  const release = file === ":memory:" ? undefined : markInUse(file);
   const database = openDatabase(file);
   const accounts = new Accounts(database);
   let stop = (): Promise<void> => Promise.resolve();
@@ -179,7 +181,12 @@ export async function startServer(options: ServerOptions): Promise<Server> {
 
   async function backUp(folder: string): Promise<void> {
     await mkdir(folder, { recursive: true, mode: 0o700 });
-    await backup(database, join(folder, `world-${new Date().toISOString().slice(0, 10)}.db`));
+    const today = join(folder, `world-${new Date().toISOString().slice(0, 10)}.db`);
+    // A restart after something went wrong must not replace the last good copy.
+    if (existsSync(today)) return;
+    await rm(`${today}.part`, { force: true });
+    await backup(database, `${today}.part`);
+    await rename(`${today}.part`, today);
     const kept = (await readdir(folder)).filter((name) => /^world-\d{4}-\d\d-\d\d\.db$/.test(name)).sort();
     for (const name of kept.slice(0, -BACKUPS_KEPT)) await rm(join(folder, name));
   }
@@ -198,6 +205,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
     // Whatever was asked for by now is still saved.
     await host.close();
     database.close();
+    release?.();
     announceStopped();
   })();
   return { address, accounts, stopped, close: stop };

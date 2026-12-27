@@ -81,7 +81,7 @@ describe("a trigger that never ends", () => {
       location d { name "Dee"; description "D"; when enter { move actor to=c } }`);
     world.connect("root");
     expect(heard(world.do("ann", "look"), "root")).toContain("may never end");
-    expect(world.engine.surroundings("ann").place).toBe("Ay");
+    expect(world.engine.surroundings("ann", world.now).place).toBe("Ay");
   });
 
   test("is stopped when it only repeats itself widely", () => {
@@ -175,7 +175,7 @@ describe("time", () => {
     const messages = world.pass(5);
     expect(heard(messages)).toBe("");
     expect(heard(messages, "bob")).toBe("speech: Guide says, “Gone, ?”");
-    expect(world.engine.surroundings("ann").place).toBe("Void");
+    expect(world.engine.surroundings("ann", world.now).place).toBe("Void");
   });
 
   test("lets a region sleep, and catches up once when somebody comes", () => {

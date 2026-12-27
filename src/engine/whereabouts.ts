@@ -12,12 +12,14 @@ export class Whereabouts {
   private readonly draft: Draft;
   private readonly present: ReadonlySet<string>;
   private readonly current: () => Content;
+  private readonly root: string | undefined;
 
   /** The content can change during a turn, so it is asked for each time. */
-  constructor(current: () => Content, draft: Draft, present: ReadonlySet<string>) {
+  constructor(current: () => Content, draft: Draft, present: ReadonlySet<string>, root?: string) {
     this.current = current;
     this.draft = draft;
     this.present = present;
+    this.root = root;
   }
 
   player(user: string): Player | undefined {
@@ -38,6 +40,24 @@ export class Whereabouts {
   /** Where a user is. Falls back to the entrance when content has removed the place. */
   placeOf(user: string): string {
     return this.standing(this.player(user)?.at ?? this.draft.user(user)?.ghostAt ?? VOID);
+  }
+
+  /**
+   * True if one user must not notice another. Blocking hides each from the
+   * other, except that nobody can hide from the administrator. Muting hides
+   * only words.
+   */
+  hides(viewer: string, other: string, isWords = false): boolean {
+    if (viewer === other) return false;
+    const among = (people: { user: string }[], user: string): boolean => people.some((person) => person.user === user);
+    const { muted, blocked } = this.draft.safety(viewer);
+    if (among(blocked, other) || (isWords && among(muted, other))) return true;
+    return viewer !== this.root && among(this.draft.safety(other).blocked, viewer);
+  }
+
+  /** The users in a place who may notice what these others do there. */
+  witnesses(place: string, others: string[], isWords = false): string[] {
+    return this.usersAt(place).filter((user) => !others.some((other) => this.hides(user, other, isWords)));
   }
 
   usersAt(place: string): string[] {

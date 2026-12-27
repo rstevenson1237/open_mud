@@ -8,9 +8,10 @@ import { DOMAINS } from "./rules.ts";
  * Format 1 had no packs, versions, retired items or homes. Format 2 had no
  * clock, memory, timers, copies or moved residents. Format 3 had no sheets,
  * harm, contests, queued actions or routines. Format 4 had no crossings.
+ * Format 5 had no muting, blocking, reports or penalties.
  * All still read as they are.
  */
-export const SAVE_FORMAT = 5;
+export const SAVE_FORMAT = 6;
 
 /** Where things go when a trigger removes them. */
 export const NOWHERE = "nowhere";
@@ -229,9 +230,61 @@ export interface Counter {
   next: number;
 }
 
+/** Somebody who plays, by the name they were known by at the time. */
+export interface Person {
+  user: string;
+  name: string;
+}
+
+/** Whom a user does not want to hear, or to meet at all. */
+export interface Hidden {
+  kind: "safety";
+  muted: Person[];
+  blocked: Person[];
+}
+
+/** Something a user may not do, for a time or until it is lifted. */
+export interface Penalty {
+  why: string;
+  /** Real time. */
+  until?: string;
+}
+
+/** How a user stands with the administrator. */
+export interface Standing {
+  kind: "standing";
+  silenced?: Penalty;
+  suspended?: Penalty;
+  /** Messages for when they next arrive. */
+  letters: string[];
+}
+
+/** A report about a player or a place, or an appeal against a penalty. */
+export interface Report {
+  kind: "report";
+  isAppeal: boolean;
+  by: Person;
+  about?: Person;
+  words: string;
+  place: string;
+  /** What the person had seen when they made it. */
+  seen: string[];
+  at: string;
+  closed?: string;
+}
+
+/** Something the administrator did. */
+export interface LogEntry {
+  kind: "log";
+  at: string;
+  by: string;
+  text: string;
+}
+
 export type StateRecord = User | Character | MovedItem | Pack | Version | RetiredItem | Counter
   | Copy | Crossing | MovedResident | Memory | Timers | Waiting | Trouble | Clock
-  | Sheet | Harm | Engaged | Queued | Challenge | Beat | Routines | Visited | Dice;
+  | Sheet | Harm | Engaged | Queued | Challenge | Beat | Routines | Visited | Dice
+  | Hidden | Standing | Report | LogEntry;
 export type Records = Map<string, StateRecord>;
 
 export interface Change {
@@ -264,6 +317,11 @@ export const challengeKey = (character: string): string => `challenge/${characte
 export const beatKey = (region: string): string => `beat/${region}`;
 export const routinesKey = (self: string): string => `routines/${self}`;
 export const visitedKey = (character: string): string => `visited/${character}`;
+
+export const safetyKey = (user: string): string => `safety/${user}`;
+export const standingKey = (user: string): string => `standing/${user}`;
+export const reportKey = (number: number): string => `report/${number}`;
+export const logKey = (number: number): string => `log/${number}`;
 
 /** Collects one command's changes, so they can be saved together or dropped. */
 export class Draft {
@@ -431,6 +489,33 @@ export class Draft {
     return this.withPrefix("trouble/").flatMap(([key, record]) => (record.kind === "trouble" && record.region === region ? [[key, record]] : []));
   }
 
+  safety(user: string): Hidden {
+    const record = this.get(safetyKey(user));
+    return record?.kind === "safety" ? record : { kind: "safety", muted: [], blocked: [] };
+  }
+
+  standing(user: string): Standing {
+    const record = this.get(standingKey(user));
+    return record?.kind === "standing" ? record : { kind: "standing", letters: [] };
+  }
+
+  /** A penalty that has not run out. */
+  penalty(kind: "silenced" | "suspended", user: string, now: string): Penalty | undefined {
+    const penalty = this.standing(user)[kind];
+    return penalty && (penalty.until === undefined || Date.parse(penalty.until) > Date.parse(now)) ? penalty : undefined;
+  }
+
+  /** Every report, oldest first. */
+  reports(): [number: number, Report][] {
+    return this.withPrefix("report/").flatMap(([number, record]): [number, Report][] => (record.kind === "report" ? [[Number(number), record]] : []))
+      .sort(([a], [b]) => a - b);
+  }
+
+  /** What the administrator has done, oldest first. */
+  log(): LogEntry[] {
+    return this.withPrefix("log/").sort(([a], [b]) => Number(a) - Number(b)).flatMap(([, record]) => (record.kind === "log" ? [record] : []));
+  }
+
   /** A short code that no other copy in this world has. */
   newCode(): string {
     const counter = this.get(COUNTER_KEY);
@@ -500,7 +585,42 @@ function cleanRecord(key: unknown, value: unknown): [string, StateRecord] | unde
     return [key, { kind, next: next as number }];
   }
   return cleanContentRecord(key, value as Record<string, unknown>) ?? cleanLivingRecord(key, value as Record<string, unknown>)
-    ?? cleanRulesRecord(key, value as Record<string, unknown>);
+    ?? cleanRulesRecord(key, value as Record<string, unknown>) ?? cleanSafetyRecord(key, value as Record<string, unknown>);
+}
+
+function cleanSafetyRecord(key: string, value: Record<string, unknown>): [string, StateRecord] | undefined {
+  const { kind, muted, blocked, silenced, suspended, letters, isAppeal, by, about, words, place, seen, at, closed, text: entry } = value;
+  if (typeof kind !== "string" || !key.startsWith(`${kind}/`)) return undefined;
+  const isTime = (...times: unknown[]): boolean => times.every((time) => typeof time === "string" && !Number.isNaN(Date.parse(time)));
+  const isPerson = (one: unknown): boolean => text(Object(one).user, Object(one).name);
+  const person = ({ user, name }: Person): Person => ({ user, name });
+  const isPenalty = (one: unknown): boolean => one === undefined || (text(Object(one).why) && (Object(one).until === undefined || isTime(Object(one).until)));
+  const penalty = ({ why, until }: Penalty): Penalty => (until === undefined ? { why } : { why, until });
+  const isNumbered = /^\w+\/[1-9]\d*$/.test(key);
+  switch (kind) {
+    case "safety":
+      return Array.isArray(muted) && Array.isArray(blocked) && [...muted, ...blocked].every(isPerson) ? [key, { kind, muted: muted.map(person), blocked: blocked.map(person) }] : undefined;
+    case "standing": {
+      if (!isPenalty(silenced) || !isPenalty(suspended) || !isListOfText(letters)) return undefined;
+      const clean: Standing = { kind, letters: [...letters] };
+      if (silenced) clean.silenced = penalty(silenced as Penalty);
+      if (suspended) clean.suspended = penalty(suspended as Penalty);
+      return [key, clean];
+    }
+    case "report": {
+      const isWhole = isNumbered && typeof isAppeal === "boolean" && isPerson(by) && (about === undefined || isPerson(about))
+        && text(words, place) && isListOfText(seen) && isTime(at) && (closed === undefined || isTime(closed));
+      if (!isWhole) return undefined;
+      const clean = { kind, isAppeal, by: person(by as Person), words, place, seen: [...(seen as string[])], at } as Report;
+      if (about) clean.about = person(about as Person);
+      if (closed) clean.closed = closed as string;
+      return [key, clean];
+    }
+    case "log":
+      return isNumbered && isTime(at) && text(by, entry) ? [key, { kind, at, by, text: entry } as LogEntry] : undefined;
+    default:
+      return undefined;
+  }
 }
 
 function cleanLivingRecord(key: string, value: Record<string, unknown>): [string, StateRecord] | undefined {

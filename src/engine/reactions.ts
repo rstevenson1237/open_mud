@@ -305,14 +305,14 @@ export class Reactions {
     switch (action.type) {
       case "say": {
         const words = this.fill(action.text, run);
-        this.showHere(run, "speech", [{ text: `${this.ownerName(run)} says, “` }, ...words, { text: "”" }]);
+        this.showHere(run, "speech", [{ text: `${this.ownerName(run)} says, “` }, ...words, { text: "”" }], action.text);
         const place = this.placeOf(run);
         if (place !== undefined) stage.notice({ event: "hear", by: run.owner, place, words: words.map(({ text }) => text).join("") });
         break;
       }
-      case "emote": this.showHere(run, "action", [{ text: `${this.ownerName(run)} ` }, ...this.fill(action.text, run)]); break;
+      case "emote": this.showHere(run, "action", [{ text: `${this.ownerName(run)} ` }, ...this.fill(action.text, run)], action.text); break;
       case "describe":
-        if (!action.toActor) this.showHere(run, "text", this.fill(action.text, run));
+        if (!action.toActor) this.showHere(run, "text", this.fill(action.text, run), action.text);
         else if (run.actor) stage.tell([run.actor.user], "text", this.fill(action.text, run));
         break;
       case "stop":
@@ -501,12 +501,14 @@ export class Reactions {
     return owner === region ? undefined : this.stage.where.locationOf(owner);
   }
 
-  /** A region's own triggers reach everyone in it. */
-  private showHere(run: Run, kind: MessageKind, parts: Message["parts"]): void {
+  /** A region's own triggers reach everyone in it. Whoever repeats a player's words reaches only those who would hear that player. */
+  private showHere(run: Run, kind: MessageKind, parts: Message["parts"], written: string): void {
     const { where } = this.stage;
     const place = this.placeOf(run);
     const users = run.owner === run.region ? where.usersIn(run.region) : place === undefined ? [] : where.usersAt(place);
-    this.stage.tell(users, kind, parts);
+    const speaker = run.words !== undefined && /\{[^{}]*\bwords\b[^{}]*\}/.test(written) ? run.actor?.user : undefined;
+    if (speaker === undefined) this.stage.tell(users, kind, parts);
+    else this.stage.tell(users.filter((user) => !where.hides(user, speaker, true)), kind, parts, speaker);
   }
 
   private visitors(run: Run): Player[] {

@@ -95,7 +95,8 @@ export class Efforts {
     const quality = result === "cost" ? "rough" : isFine ? "fine" : undefined;
     const made = this.make(recipe, player, { ...(quality && { quality }), ...(effort.name && { name: effort.name }), ...(effort.description && { description: effort.description }) });
     stage.tell([player.user], "action", plain(`You make: ${made}.`));
-    stage.tell(stage.where.usersAt(place).filter((user) => user !== player.user), "action", plain(`${player.name} makes something: ${made}.`));
+    const isWords = (effort.name ?? effort.description) !== undefined;
+    stage.tell(stage.where.witnesses(place, [player.user], isWords).filter((user) => user !== player.user), "action", plain(`${player.name} makes something: ${made}.`), player.user);
     if (teaches) this.improve(player, skill);
     stage.react("when", happening);
   }

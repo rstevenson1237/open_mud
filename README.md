@@ -55,9 +55,36 @@ People cannot bring characters from their solo worlds, because the owner of a so
 
 **Letting others in:** the server speaks plain HTTP, and only to its own computer. To open it to others, put a proxy that provides HTTPS in front of it, such as [Caddy](https://caddyserver.com), and set `OPEN_MUD_ADDRESS`. The server refuses an address without HTTPS, because others on the network could read people's passwords. Set `OPEN_MUD_PROXY` only when a proxy is there, or visitors could pretend to come from anywhere.
 
-**Looking after it:** `npm run accounts` lists accounts, resets a password, or closes an account, also while the server runs. A copy of everything goes into `world/backups` when the server starts and each day after that, and the last seven days are kept. To go back to one, stop the server, delete `world.db`, `world.db-wal` and `world.db-shm`, and put the copy in place of `world.db`. The folder holds private data, so do not share it.
+**Looking after it:** `npm run accounts` lists accounts, resets a password, or closes an account, also while the server runs. The folder holds private data, so do not share it.
 
-There is no way yet to report, mute or block other players, so invite only people you trust.
+**Backups:** a copy of everything goes into `world/backups` the first time the server starts on a day, and each day while it runs. The last seven are kept. To go back to one, stop the server and type `npm run restore` for a list, then `npm run restore` with a name from it. The backup is checked first, and the world it replaces is kept in the same folder. Afterwards everyone has to log in again. Penalties and closed accounts from after the backup are gone, so make them again if they still matter.
+
+## Stay safe
+
+Every player can do these, in any region and in the void. They cover every character that the other person plays, and that person is not told.
+
+| Type | To |
+| --- | --- |
+| `mute "Wren"` | Stop reading what they say. `mute` alone lists who you have muted and blocked. |
+| `block "Wren"` | Keep them away. Neither of you sees or hears the other, and they cannot enter your home or any region of yours. |
+| `report "Wren" about="what happened"` | Tell the administrator. Leave out the name to report something else. |
+| `appeal I was not there` | Ask the administrator to change a decision about you |
+
+`look` at somebody offers the first three as links. A report takes along what you saw other players say and do, and what you said yourself, in the last half hour, up to 40 lines. Only the administrator can read it. Those lines are deleted 90 days after the report is closed, when the administrator next logs in. Backups can hold them for a week longer.
+
+The administrator reads everyone's reports, including any about themselves, and cannot be hidden from. They can use:
+
+| Type | To |
+| --- | --- |
+| `reports`, `reports 1` | List what is waiting, or read one with what the game knows about the people in it |
+| `resolve 1 note="Thank you."` | Close it. Whoever made it is told, with your note. |
+| `warn "Wren" about="Please stop shouting."` | Send a warning |
+| `silence "Wren" "2h" about="Insults"` | Stop them from speaking. Leave out the time to mean until you change it. |
+| `suspend "Wren" "3d" about="Threats"` | Stop them from playing. They can still appeal. |
+| `reinstate "Wren"` | End either |
+| `log` | List what you have done |
+
+To shut out a whole account, use `npm run accounts close`. `npm run accounts list` shows who plays which character.
 
 ## Build
 

@@ -18,6 +18,10 @@ export interface Sight {
   fixed: Named[];
   carried: Named[];
   people: Named[];
+  /** Everyone who is playing, wherever they are. */
+  players: Named[];
+  /** Those whom the player has muted or blocked. */
+  hidden: Named[];
   skills: Named[];
   recipes: Named[];
   /** The player's own characters. */
@@ -54,7 +58,7 @@ const ALWAYS_ASK: readonly Verb[] = ["remove", "discard", "undo", "publish"];
 const TAKES_LISTS: readonly Verb[] = ["take", "drop", "give", "look", "go"];
 const TAKES_EVERYTHING: readonly Verb[] = ["take", "drop"];
 /** In these, words such as "not" belong to what is said. */
-const HOLDS_SPEECH: readonly Verb[] = ["say", "emote", "ask", "help"];
+const HOLDS_SPEECH: readonly Verb[] = ["say", "emote", "ask", "help", "report"];
 
 const MAX_OPTIONS = 6;
 const MAX_CLAUSES = 10;
@@ -223,7 +227,7 @@ function refuseUnsure(words: Word[]): void {
 }
 
 function isSpeech(words: Word[]): boolean {
-  return ["say", "shout", "yell", "scream", "announce", "exclaim", "tell", "hello", "hi", "hey", "goodbye", "bye", "farewell", "thanks"].includes(trim(words)[0]?.text ?? "");
+  return ["say", "shout", "yell", "scream", "announce", "exclaim", "tell", "hello", "hi", "hey", "goodbye", "bye", "farewell", "thanks", "report"].includes(trim(words)[0]?.text ?? "");
 }
 
 function beginsRequest(words: Word[], sight: Sight, before: Word[]): boolean {
@@ -442,6 +446,7 @@ function poolFor(verb: Verb, slot: string, sight: Sight): Named[] {
     case "thing":
     case "on": return [...loose, ...fixed, ...carried, ...people];
     case "character": return verb === "play" ? sight.mine : people;
+    case "player": return verb === "unmute" || verb === "unblock" ? sight.hidden : sight.players;
     case "to": return people;
     case "with": return sight.skills;
     case "recipe": return sight.recipes;
@@ -458,6 +463,7 @@ function pointed(word: string, pool: Named[], { thing, person }: Mentions): Foun
 }
 
 function complain(slot: string, name: string, verb: Verb, sight: Sight): string {
+  if (slot === "player") return `There is no player called "${name}" in the world now. If they have left, give their full name in quotes.`;
   if (slot === "recipe") return `You know no recipe called "${name}" here. Type recipes for a list.`;
   if (slot === "with") return `You know no skill called "${name}" here.`;
   if (slot === "item" && verb === "take" && matchNamed(name, sight.carried).length) return "You already have that.";

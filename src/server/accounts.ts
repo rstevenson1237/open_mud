@@ -126,9 +126,13 @@ export class Accounts {
     return this.database.prepare("SELECT 1 FROM accounts WHERE id = ?").get(ADMIN) !== undefined;
   }
 
-  list(): { name: string; isAdmin: boolean; isClosed: boolean }[] {
+  /** Reports name characters, so this shows whose they are. */
+  list(): { name: string; isAdmin: boolean; isClosed: boolean; characters: string[] }[] {
     const rows = this.database.prepare("SELECT id, name, is_closed FROM accounts ORDER BY folded_name").all() as unknown as AccountRow[];
-    return rows.map(({ id, name, is_closed }) => ({ name, isAdmin: id === ADMIN, isClosed: Boolean(is_closed) }));
+    const names = this.database.prepare("SELECT DISTINCT value ->> 'name' AS name FROM records WHERE key LIKE 'character/%' AND value ->> 'user' = ? ORDER BY name");
+    return rows.map(({ id, name, is_closed }) => ({
+      name, isAdmin: id === ADMIN, isClosed: Boolean(is_closed), characters: (names.all(id) as { name: string }[]).map(({ name: known }) => known),
+    }));
   }
 
   /** Gives an account a new password to pass on to its owner. */

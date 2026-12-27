@@ -51,6 +51,33 @@ export function openDatabase(path: string): DatabaseSync {
   return database;
 }
 
+/** Says that a server is using this world. The system lets go of the mark however the server ends. */
+export function markInUse(path: string): () => void {
+  const lock = openLock(path);
+  lock.exec("BEGIN");
+  lock.prepare("SELECT * FROM lock").all();
+  return () => lock.close();
+}
+
+/** Keeps servers away while the world's file is replaced. Throws if one is using it. */
+export function lockAgainstServers(path: string): () => void {
+  const lock = openLock(path);
+  try {
+    lock.exec("PRAGMA busy_timeout = 0; BEGIN EXCLUSIVE");
+  } catch {
+    lock.close();
+    throw new Error("The server is using this world. Stop it first, then try again.");
+  }
+  return () => lock.close();
+}
+
+/** Many servers can read this small file at once, and nobody can write to it meanwhile. */
+function openLock(path: string): DatabaseSync {
+  const lock = new DatabaseSync(`${path}.lock`);
+  lock.exec(`PRAGMA busy_timeout = ${BUSY_MS}; CREATE TABLE IF NOT EXISTS lock (unused INTEGER) STRICT;`);
+  return lock;
+}
+
 export function inTransaction<Result>(database: DatabaseSync, work: () => Result): Result {
   database.exec("BEGIN IMMEDIATE");
   try {

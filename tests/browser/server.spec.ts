@@ -130,3 +130,31 @@ test("fits a phone, login included", async ({ page, world }) => {
   await expect(page.getByLabel("Invitation code")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("somebody blocks and reports another player with the links, and the administrator deals with it", async ({ page, browser, world }) => {
+  await register(page, world, "Ann", true);
+  await type(page, 'create character "Robin"', "You are now Robin.");
+  const [bens, cats] = [await (await browser.newContext()).newPage(), await (await browser.newContext()).newPage()];
+  await register(bens, world, "Ben");
+  await type(bens, 'create character "Wren"', "You are now Wren.");
+  await register(cats, world, "Cat");
+  await type(cats, 'create character "Fox"', "You are now Fox.");
+  await type(bens, "say You are useless", "You say");
+
+  await cats.locator("#log").getByRole("button", { name: "Wren", exact: true }).last().click();
+  await cats.keyboard.press("Enter");
+  await cats.locator("#log").getByRole("button", { name: "report", exact: true }).click();
+  await cats.keyboard.press("Enter");
+  await expect(cats.locator("#log")).toContainText("This is report 1");
+  await cats.locator("#log").getByRole("button", { name: "block Wren" }).click();
+  await cats.keyboard.press("Enter");
+  await expect(cats.locator("#log")).toContainText("no longer see or hear each other");
+
+  await page.locator("#log").getByRole("button", { name: "reports 1" }).click();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#log")).toContainText("Wren says, “You are useless”");
+  await type(page, 'suspend Wren "1d" about="Insults"', "Wren is suspended until");
+  await expect(bens.locator("#log")).toContainText("You cannot play until");
+  await expect(bens.locator("#place")).toHaveText("suspension");
+  await Promise.all([bens.context().close(), cats.context().close()]);
+});

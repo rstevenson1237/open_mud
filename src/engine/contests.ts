@@ -57,7 +57,7 @@ export class Contests {
   concede(player: Player): void {
     const side = this.stage.draft.engaged(player.id);
     if (!side) return;
-    this.showAt(this.placeOf(player.id), `${player.name} concedes.`);
+    this.showAt(this.placeOf(player.id), `${player.name} concedes.`, player.id, side.foe);
     this.end(player.id);
     this.tellWinner(side.foe, player, side.domain);
   }
@@ -69,7 +69,7 @@ export class Contests {
       if (!draft.engaged(id) || (this.canGoOn(id, foe) && draft.engaged(foe))) continue;
       const place = where.locationOf(id);
       this.end(id);
-      if (place !== undefined) this.showAt(place, "The contest breaks off.");
+      if (place !== undefined) this.showAt(place, "The contest breaks off.", id, foe);
     }
 
     const moves = draft.engagedIn(region).map(([id, side]) => this.plan(id, side));
@@ -99,11 +99,11 @@ export class Contests {
     const { draft, sheets } = this.stage;
     const [name, foeName] = [this.nameOf(id), this.nameOf(foe)];
     const place = this.placeOf(id);
-    if (!result) return this.showAt(place, `${name} is on guard.`);
+    if (!result) return this.showAt(place, `${name} is on guard.`, id, foe);
     const attempt = `${name} ${skill?.attack ?? USUAL_ATTACK[domain]} ${foeName}`;
     const harm = harmFrom(result);
-    if (result.result === "failure") this.showAt(place, `${attempt} and fails.`);
-    else this.showAt(place, `${attempt}${result.result === "cost" ? " and only just succeeds" : ""}. ${foeName} loses ${harm} ${POOLS[domain]}.`);
+    if (result.result === "failure") this.showAt(place, `${attempt} and fails.`, id, foe);
+    else this.showAt(place, `${attempt}${result.result === "cost" ? " and only just succeeds" : ""}. ${foeName} loses ${harm} ${POOLS[domain]}.`, id, foe);
     sheets.hurt(foe, POOLS[domain], harm);
     const side = draft.engaged(id);
     if (side && skill && result.teaches) draft.set(engagedKey(id), { ...side, tested: skill.id });
@@ -118,7 +118,7 @@ export class Contests {
   private defeat(loser: string, winner: string, domain: Domain): void {
     const { stage } = this;
     const place = this.placeOf(loser);
-    this.showAt(place, `${this.nameOf(loser)} ${BEATEN[domain]}.`);
+    this.showAt(place, `${this.nameOf(loser)} ${BEATEN[domain]}.`, loser, winner);
     this.end(loser);
     const beaten = this.playerOf(loser);
     if (!beaten) {
@@ -200,7 +200,10 @@ export class Contests {
     return this.stage.where.locationOf(id) ?? regionOf(id);
   }
 
-  private showAt(place: string, text: string): void {
-    this.stage.tell(this.stage.where.usersAt(place), "action", plain(text));
+  /** Shows something to everyone who may notice the characters it involves. */
+  private showAt(place: string, text: string, ...involved: string[]): void {
+    const { where, draft, tell } = this.stage;
+    const users = involved.flatMap((id) => draft.character(id)?.user ?? []);
+    tell(where.witnesses(place, users), "action", plain(text), users[0]);
   }
 }
