@@ -3,7 +3,7 @@
 import { build, Builder } from "./builder.ts";
 import type { ClientAction, EditorSave } from "./builder.ts";
 import { hourOf, nextStartOf, partOfDay, readDuration, WORLD_HOUR, worldTime } from "./clock.ts";
-import { NotFoundError, parseCommand, PlayerError, VERBS, writeCommand } from "./command.ts";
+import { isForAdmin, NotFoundError, parseCommand, PlayerError, VERBS, writeCommand } from "./command.ts";
 import type { Command, Verb } from "./command.ts";
 import { findSkill, isLanding, skillsOf, VOID } from "./content.ts";
 import type { Art, Content, Exit, Item, Location, Region, Resident } from "./content.ts";
@@ -22,12 +22,14 @@ import { FAILURE_LIMIT, Reactions } from "./reactions.ts";
 import { Routines } from "./routines.ts";
 import { AVERAGE_STAT, isStat, LEAST_STAT, MOST_STAT_AT_START, POOLS, STATS, UNTRAINED } from "./rules.ts";
 import type { Domain } from "./rules.ts";
+import { EVIDENCE_LINES, EVIDENCE_MS, Safety } from "./safety.ts";
+import type { Heard } from "./safety.ts";
 import { Sheets, shortName } from "./sheets.ts";
 import type { Happening, Stage } from "./stage.ts";
 import { Shelf } from "./shelf.ts";
 import type { Shipped } from "./shelf.ts";
 import { applyChanges, characterKey, challengeKey, CLOCK_KEY, DICE_KEY, Draft, harmKey, itemKey, packKey, queuedKey, troubleKey, userKey, visitedKey } from "./state.ts";
-import type { Change, Character, Clock, Effort, Records, User } from "./state.ts";
+import type { Change, Character, Clock, Effort, Hidden, Records, User } from "./state.ts";
 import { timersIn } from "./timers.ts";
 import { regionOf, Whereabouts } from "./whereabouts.ts";
 
@@ -43,9 +45,13 @@ export interface Message {
   parts: Part[];
   /** What a screen reader says in place of art. */
   alt?: string;
+  /** The user whose doing this is. It is for reports, and no player sees it. */
+  by?: string;
 }
 
 export interface Outcome {
+  /** Real time. */
+  at: string;
   changes: Change[];
   messages: Message[];
   /** Something for the user's own screen to do. */
@@ -93,6 +99,8 @@ export class Engine {
   /** Recent notes for each region. They are not saved. */
   private readonly traces = new Map<string, string[]>();
   private readonly dialogues = new Map<string, Dialogue>();
+  /** What each user has seen of other players lately, in case they report it. It is not saved. */
+  private readonly heard = new Map<string, Heard[]>();
   private liveContent: Content;
 
   constructor(options: EngineOptions, records: Records) {
@@ -108,7 +116,7 @@ export class Engine {
   /** Works out what a command does. Nothing changes until `commit`. */
   run(user: string, line: string, now: string): Outcome {
     const dialogue: Dialogue = { ...(this.dialogues.get(user) ?? { mentions: {} }) };
-    const outcome = this.attempt(user, now, (turn) => turn.hear(line, dialogue));
+    const outcome = this.attempt(user, now, (turn) => turn.hear(line, dialogue), line);
     return { ...outcome, dialogue: { user, ...dialogue } };
   }
 
@@ -142,8 +150,9 @@ export class Engine {
     const draft = new Draft(this.records);
     if (draft.clock()?.stoppedAt !== undefined) return undefined;
     const time = worldTime(draft.clock(), now);
-    const where = new Whereabouts(() => this.liveContent, draft, this.present);
-    const awake = new Set([...this.present].map((user) => regionOf(where.placeOf(user))));
+    const present = this.playing(draft, now);
+    const where = new Whereabouts(() => this.liveContent, draft, present);
+    const awake = new Set([...present].map((user) => regionOf(where.placeOf(user))));
     const due = [...awake].flatMap((region) => [timersIn(region, this.liveContent, draft, time)[0]?.at ?? [], nextBeat(region, this.liveContent, draft) ?? []].flat());
     return due.length ? Math.max(0, Math.min(...due) - time) : undefined;
   }
@@ -155,26 +164,54 @@ export class Engine {
     for (const { region, text } of outcome.notes) {
       this.traces.set(region, [...(this.traces.get(region) ?? []), text].slice(-TRACE_LINES));
     }
+    for (const { to, by, parts } of outcome.messages) {
+      if (by === undefined) continue;
+      const recent = (this.heard.get(to) ?? []).filter(({ at }) => Date.parse(outcome.at) - Date.parse(at) < EVIDENCE_MS);
+      this.heard.set(to, [...recent, { at: outcome.at, text: parts.map(({ text }) => text).join("") }].slice(-EVIDENCE_LINES));
+    }
   }
 
-  surroundings(user: string): Surroundings {
-    return this.turn(user, "").surroundings();
+  surroundings(user: string, now: string): Surroundings {
+    return this.turn(user, now).surroundings();
+  }
+
+  /** Everyone connected, apart from those who are suspended. */
+  private playing(draft: Draft, now: string): Set<string> {
+    return new Set([...this.present].filter((user) => !draft.penalty("suspended", user, now)));
   }
 
   private turn(user: string, now: string): Turn {
-    return new Turn(this.options, this.liveContent, new Draft(this.records), this.present, this.traces, user, now);
+    const draft = new Draft(this.records);
+    return new Turn({
+      options: this.options, content: this.liveContent, draft, connected: this.present, present: this.playing(draft, now),
+      traces: this.traces, heard: this.heard.get(user) ?? [], user, now,
+    });
   }
 
-  private attempt(user: string, now: string, act: (turn: Turn) => void): Outcome {
+  private attempt(user: string, now: string, act: (turn: Turn) => void, line?: string): Outcome {
     const turn = this.turn(user, now);
     try {
+      turn.checkWelcome(line);
       act(turn);
       return turn.outcome();
     } catch (error) {
       if (!(error instanceof PlayerError)) throw error;
-      return { changes: [], notes: [], messages: [{ to: user, kind: "error", parts: plain(error.message) }] };
+      return { at: now, changes: [], notes: [], messages: [{ to: user, kind: "error", parts: plain(error.message) }] };
     }
   }
+}
+
+interface TurnOptions {
+  options: EngineOptions;
+  content: Content;
+  draft: Draft;
+  /** Everyone with a connection, including those who are suspended. */
+  connected: ReadonlySet<string>;
+  present: ReadonlySet<string>;
+  traces: ReadonlyMap<string, string[]>;
+  heard: Heard[];
+  user: string;
+  now: string;
 }
 
 /** One user's command, from start to finish. */
@@ -184,6 +221,8 @@ class Turn {
   private readonly draft: Draft;
   private readonly shelf: Shelf;
   private readonly present: ReadonlySet<string>;
+  private readonly connected: ReadonlySet<string>;
+  private readonly heard: Heard[];
   private readonly traces: ReadonlyMap<string, string[]>;
   private readonly where: Whereabouts;
   private readonly reactions: Reactions;
@@ -232,6 +271,19 @@ class Turn {
     time: ({ args }) => this.time(args[0]),
     wait: ({ args }) => this.wait(args[0] ?? ""),
     trace: ({ args }) => this.trace(args[0]),
+    mute: ({ args }) => this.safety().mute(args[0]),
+    unmute: ({ args }) => this.safety().unhide("muted", args[0] ?? ""),
+    block: ({ args }) => this.safety().block(args[0] ?? ""),
+    unblock: ({ args }) => this.safety().unhide("blocked", args[0] ?? ""),
+    report: ({ args, text }) => this.safety().report(args[0], text),
+    appeal: ({ args }) => this.safety().appeal(args[0] ?? ""),
+    reports: ({ args }) => this.safety().reports(args[0]),
+    resolve: ({ args, text }) => this.safety().resolve(args[0] ?? "", text),
+    warn: ({ args, text }) => this.safety().warn(args[0] ?? "", text ?? ""),
+    silence: ({ args, text }) => this.safety().punish("silenced", args[0] ?? "", args[1], text ?? ""),
+    suspend: ({ args, text }) => this.safety().punish("suspended", args[0] ?? "", args[1], text ?? ""),
+    reinstate: ({ args }) => this.safety().reinstate(args[0] ?? ""),
+    log: () => this.safety().showLog(),
     void: () => this.returnToVoid(),
     home: () => this.goHome(),
     characters: () => this.listCharacters(),
@@ -240,16 +292,18 @@ class Turn {
     help: () => this.showHelp(),
   };
 
-  constructor(options: EngineOptions, content: Content, draft: Draft, present: ReadonlySet<string>, traces: ReadonlyMap<string, string[]>, user: string, now: string) {
+  constructor({ options, content, draft, connected, present, traces, heard, user, now }: TurnOptions) {
     this.options = options;
     this.content = content;
     this.draft = draft;
     this.shelf = new Shelf(draft, options.shipped);
     this.present = present;
+    this.connected = connected;
+    this.heard = heard;
     this.traces = traces;
     this.user = user;
     this.now = now;
-    this.where = new Whereabouts(() => this.content, draft, present);
+    this.where = new Whereabouts(() => this.content, draft, present, options.root);
     const worldNow = (): number => worldTime(draft.clock(), now);
     this.sheets = new Sheets(() => this.content, draft, worldNow);
     this.stage = {
@@ -262,7 +316,7 @@ class Turn {
         const fixed = draft.dice()?.fixed;
         return fixed === undefined ? (options.random ?? Math.random)() : (fixed - 1) / 100;
       },
-      tell: (users, kind, parts) => { for (const to of users) this.messages.push({ to, kind, parts }); },
+      tell: (users, kind, parts, by) => { for (const to of users) this.messages.push({ to, kind, parts, ...(by !== undefined && { by }) }); },
       mark: () => {
         const undo = draft.mark();
         const { length } = this.messages;
@@ -290,6 +344,12 @@ class Turn {
     this.crossings = new Crossings(this.stage);
     this.efforts = new Efforts(this.stage, this.reactions);
     this.routines = new Routines(this.stage);
+  }
+
+  /** Refuses somebody who is suspended, unless they are appealing. */
+  checkWelcome(line = ""): void {
+    const suspension = this.safety().suspension();
+    if (suspension !== undefined && !/^\s*appeal\b/i.test(line)) throw new PlayerError(suspension);
   }
 
   /** Carries out what a player typed: an answer, a strict command, or plain English. */
@@ -400,6 +460,8 @@ class Turn {
       fixed: here.filter(({ fixed }) => fixed),
       carried: this.carried(),
       people: [...this.residentsHere(), ...this.othersHere()],
+      players: this.playersAround(),
+      hidden: Object.values(this.hiddenPeople()).flat().map(({ user, name }) => ({ id: user, name })),
       skills: skillsOf(this.content, region),
       recipes: this.efforts.recipesFor(region),
       mine: this.myCharacters().map(([id, { name }]) => ({ id, name })),
@@ -410,6 +472,7 @@ class Turn {
 
   obey(command: Command): void {
     if (command.verb === "create" && command.args[0] === "character" && !this.isBuildingCharacter(command)) return this.createCharacter(command.args[1] ?? "");
+    if (isForAdmin(command.verb) && !this.isRoot()) throw new PlayerError("Only the administrator can do that.");
     const act = this.actions[command.verb];
     if (act) act(command);
     else if (!build(this.builder(), command)) throw new Error(`Nothing carries out "${command.verb}".`);
@@ -423,7 +486,7 @@ class Turn {
   }
 
   outcome(): Outcome {
-    const outcome: Outcome = { changes: this.draft.changes, messages: this.messages, notes: this.notes };
+    const outcome: Outcome = { at: this.now, changes: this.draft.changes, messages: this.messages, notes: this.notes };
     if (this.action) outcome.action = this.action;
     if (this.isContentNew) outcome.content = this.content;
     return outcome;
@@ -442,6 +505,13 @@ class Turn {
       tellCode: (text) => this.tell("code", plain(text)),
       act: (action) => { this.action = action; },
       goLive: (region) => this.goLive(region),
+    });
+  }
+
+  private safety(): Safety {
+    return new Safety({
+      stage: this.stage, contests: this.contests, user: this.user, root: this.options.root, now: this.now, heard: this.heard,
+      isConnected: (user) => this.connected.has(user),
     });
   }
 
@@ -538,7 +608,9 @@ class Turn {
         { text: "help", command: "help" },
         { text: "." },
       ]);
+      if (!this.isRoot()) this.tell("notice", plain("If another player troubles you, you can mute, block or report them at any time, and they are not told."));
     }
+    this.safety().greet();
     if (this.isRoot()) this.mentionNewerPacks();
     this.mentionTroubles();
     const self = this.character();
@@ -564,8 +636,9 @@ class Turn {
   }
 
   surroundings(): Surroundings {
+    if (this.safety().suspension() !== undefined) return { place: "suspension", character: this.character()?.name ?? null, verbs: ["appeal"], names: [] };
     const location = this.location();
-    const verbs = Object.keys(VERBS);
+    const verbs = (Object.keys(VERBS) as Verb[]).filter((verb) => this.isRoot() || !isForAdmin(verb));
     const exits = location ? this.visibleExits(location).map(({ name }) => name) : this.openRegions().map(({ id }) => id);
     const things = [...this.itemsAt(this.place()), ...this.carried()].map(({ name }) => name);
     return {
@@ -595,9 +668,9 @@ class Turn {
     }
     const loose = this.itemsAt(place).filter(({ fixed }) => !fixed);
     if (loose.length) this.tellList("You see", loose.map(lookLink));
-    const others = [...this.residentsHere().map(lookLink), ...this.othersHere().map(({ name }) => ({ text: name }))];
+    const others = [...this.residentsHere().map(lookLink), ...this.othersHere().map(lookLink)];
     if (others.length) this.tellList("Also here", others);
-    const watching = this.usersAt(place).filter((user) => user !== this.user && !this.character(user)).length;
+    const watching = this.usersAt(place).filter((user) => user !== this.user && !this.character(user) && !this.where.hides(this.user, user)).length;
     if (watching) this.tell("text", plain(watching === 1 ? "One ghost is watching." : `${watching} ghosts are watching.`));
   }
 
@@ -611,7 +684,15 @@ class Turn {
       this.tell("title", plain(found.name));
       if (found.isPlain && found.description) this.tell("text", plain(found.description));
       else this.tell("text", found.description ? readMarkup(found.description, regionOf(found.id)) : plain("Another traveller."));
+      const person = this.draft.character(found.id);
+      if (person) this.offerSafety(person);
     });
+  }
+
+  private offerSafety({ user, name }: Character): void {
+    const isMuted = this.hiddenPeople().muted.some((person) => person.user === user);
+    const links = [isMuted ? "unmute" : "mute", "block", "report"].flatMap((verb, index) => [{ text: index ? ", " : "" }, { text: verb, command: `${verb} ${JSON.stringify(name)}` }]);
+    this.tell("notice", [{ text: "If they trouble you, you can " }, ...links, { text: "." }]);
   }
 
   private showArt(art: Art | undefined): void {
@@ -818,17 +899,18 @@ class Turn {
 
   private speak(kind: "speech" | "action", typed: string): void {
     const self = this.mustTakePart();
+    this.safety().mustBeHeard();
     const words = cleanSpeech(typed);
     if (!words) throw new PlayerError("Add some words.");
     if (kind === "speech") {
       this.perform({ event: "hear", owners: [regionOf(this.place()), ...this.reactorsAt(this.place())], words }, () => {
-        this.tell(kind, plain(`You say, “${words}”`));
-        this.tellOthers(this.place(), kind, `${self.name} says, “${words}”`);
+        this.stage.tell([this.user], kind, plain(`You say, “${words}”`), this.user);
+        this.tellOthers(this.place(), kind, `${self.name} says, “${words}”`, true);
         this.stage.notice({ event: "hear", by: self.id, place: this.place(), words });
       });
     } else {
-      this.tell(kind, plain(`${self.name} ${words}`));
-      this.tellOthers(this.place(), kind, `${self.name} ${words}`);
+      this.stage.tell([this.user], kind, plain(`${self.name} ${words}`), this.user);
+      this.tellOthers(this.place(), kind, `${self.name} ${words}`, true);
     }
   }
 
@@ -905,7 +987,8 @@ class Turn {
 
   private begin(id: string, foe: string, domain: Domain, skill: string | undefined): void {
     const opening = { physical: "squares up to", mental: "sets out to outwit", social: "starts an argument with" }[domain];
-    for (const user of this.usersAt(this.place())) this.messages.push({ to: user, kind: "action", parts: plain(`${this.where.nameOf(id)} ${opening} ${this.where.nameOf(foe)}.`) });
+    const users = [id, foe].flatMap((one) => this.draft.character(one)?.user ?? []);
+    this.stage.tell(this.where.witnesses(this.place(), users), "action", plain(`${this.where.nameOf(id)} ${opening} ${this.where.nameOf(foe)}.`), users[0]);
     this.contests.engage(id, foe, domain, skill);
   }
 
@@ -921,7 +1004,8 @@ class Turn {
     this.draft.set(challengeKey(foe), { kind: "challenge", from: self.id, domain, ...(skill !== undefined && { skill }) });
     const what = { physical: "a fight", mental: "a contest of wits", social: "an argument" }[domain];
     this.tell("text", plain(`You offer ${this.where.nameOf(foe)} ${what}. It starts if they accept.`));
-    this.messages.push({ to, kind: "notice", parts: [{ text: `${self.name} offers you ${what}. Type ` }, { text: "accept", command: "accept" }, { text: " to begin, or ignore it." }] });
+    if (this.where.hides(to, this.user, true)) return;
+    this.stage.tell([to], "notice", [{ text: `${self.name} offers you ${what}. Type ` }, { text: "accept", command: "accept" }, { text: " to begin, or ignore it." }], this.user);
   }
 
   private accept(): void {
@@ -964,6 +1048,7 @@ class Turn {
     const recipe = findNamed(wanted, this.efforts.recipesFor(regionOf(this.place())), undefined, `You know no recipe called "${wanted}" here. Type recipes for a list.`);
     const words = new Map(fields.map(({ name, args }) => [name, String(args[0] ?? "")]));
     if ([...words.keys()].some((name) => name !== "name" && name !== "description")) throw new PlayerError('You can choose the name and description, such as: craft lantern { name "Night Eye" }');
+    if (words.size) this.safety().mustBeHeard();
     this.queueEffort(this.efforts.prepare(recipe, self, words.get("name"), words.get("description")), "You set to work.");
   }
 
@@ -1208,7 +1293,9 @@ class Turn {
   }
 
   private mayEnter({ id, visibility }: Region): boolean {
-    return visibility !== "private" || this.isRoot() || this.owns(id);
+    if (this.isRoot() || this.owns(id)) return true;
+    const owner = this.draft.pack(id)?.owner;
+    return visibility !== "private" && (owner === undefined || !this.where.hides(owner, this.user));
   }
 
   private owns(region: string, user = this.user): boolean {
@@ -1236,21 +1323,34 @@ class Turn {
   }
 
   private othersHere(): (Named & Character)[] {
-    return this.usersAt(this.place())
-      .filter((user) => user !== this.user)
-      .flatMap((user) => this.character(user) ?? []);
+    return this.playersAmong(this.usersAt(this.place()));
+  }
+
+  /** The other players in the world that this one may notice. */
+  private playersAround(): (Named & Character)[] {
+    return this.playersAmong([...this.present]);
+  }
+
+  private playersAmong(users: string[]): (Named & Character)[] {
+    return users.filter((user) => user !== this.user && !this.where.hides(this.user, user)).flatMap((user) => this.character(user) ?? []);
+  }
+
+  private hiddenPeople(): Pick<Hidden, "muted" | "blocked"> {
+    const { muted, blocked } = this.draft.safety(this.user);
+    return { muted, blocked };
   }
 
   // Telling
 
   private listPresent(): void {
-    const names = [...this.present].flatMap((user) => this.character(user)?.name ?? []);
+    const names = [...this.present].filter((user) => !this.where.hides(this.user, user)).flatMap((user) => this.character(user)?.name ?? []);
     this.tellList("In the world", names.map((text) => ({ text })), "Nobody but ghosts.");
   }
 
   private showHelp(): void {
     this.tell("title", plain("Commands"));
-    for (const { example, help } of Object.values(VERBS)) {
+    for (const [verb, { example, help }] of Object.entries(VERBS)) {
+      if (isForAdmin(verb as Verb) && !this.isRoot()) continue;
       this.tell("text", [{ text: example, command: example }, { text: ` – ${help}.` }]);
     }
     this.tell("text", plain('Plain English works too, such as: pick up the lantern and go north. The strict command it becomes is shown in brackets.'));
@@ -1261,10 +1361,9 @@ class Turn {
     this.messages.push({ to: this.user, kind, parts });
   }
 
-  private tellOthers(place: string, kind: MessageKind, text: string): void {
-    for (const user of this.usersAt(place)) {
-      if (user !== this.user) this.messages.push({ to: user, kind, parts: plain(text) });
-    }
+  /** Tells everyone else in a place who may notice this player. `isWords` marks what they wrote themselves. */
+  private tellOthers(place: string, kind: MessageKind, text: string, isWords = false): void {
+    this.stage.tell(this.where.witnesses(place, [this.user], isWords).filter((user) => user !== this.user), kind, plain(text), this.user);
   }
 
   private tellList(label: string, items: Part[], whenEmpty = ""): void {

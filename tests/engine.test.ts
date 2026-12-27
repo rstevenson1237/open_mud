@@ -79,7 +79,7 @@ describe("characters", () => {
     const world = worldWith("Ann");
     world.do("ann", "void");
     world.do("ann", 'create character "Beth"', "go emberfall", "n", "play Ann");
-    expect(world.engine.surroundings("ann")).toMatchObject({ character: "Ann", place: "The Void" });
+    expect(world.engine.surroundings("ann", world.now)).toMatchObject({ character: "Ann", place: "The Void" });
     expect(world.read("ann", "play Beth")).toContain("Market Square");
   });
 

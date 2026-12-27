@@ -1,6 +1,8 @@
-import { copyFile, mkdtemp, readdir, rm } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { Accounts } from "../src/server/accounts.ts";
 import { openDatabase, worldStorage, WorldTakenError } from "../src/server/database.ts";
@@ -81,17 +83,99 @@ describe("the shared world", () => {
     copy.close();
   });
 
-  test("goes back to a backup that is put in its place", async () => {
+  test("keeps the first backup of a day, so a restart after a mistake cannot replace it", async () => {
     const [file, backups] = [join(folder, "world.db"), join(folder, "backups")];
-    const first = await openTestServer({ file });
-    const cookie = await register(first, "Ann");
-    await (await Player.enter(first, cookie)).do('create character "Ann"');
+    const first = await openTestServer({ file, backups });
+    await register(first, "Ann");
     await first.close();
     await (await openTestServer({ file, backups })).close();
-    for (const name of ["world.db", "world.db-wal", "world.db-shm"]) await rm(join(folder, name), { force: true });
-    await copyFile(join(backups, (await readdir(backups))[0]!), file);
-    expect(await (await Player.enter(await start({ file }), cookie)).do("characters")).toContain("Ann");
-  }, 20_000);
+    const copy = openDatabase(join(backups, (await readdir(backups))[0]!));
+    expect(new Accounts(copy).list()).toEqual([]);
+    copy.close();
+  });
+});
+
+/** Opening up needs these to have been tried from start to finish, not only in parts. */
+describe("a rehearsal", () => {
+  const command = promisify(execFile);
+  const restoring = (...args: string[]): Promise<string> =>
+    command(process.execPath, ["src/server/restore-main.ts", ...args], { env: { ...process.env, OPEN_MUD_FOLDER: folder } })
+      .then(({ stdout }) => stdout, (error: { stderr: string }) => error.stderr);
+  const enter = async (server: Server, name: string): Promise<Player> => Player.enter(server, (await ask(server, "login", { name, password: PASSWORD })).cookie);
+
+  test("of going back to a backup", async () => {
+    const [file, backups] = [join(folder, "world.db"), join(folder, "backups")];
+    const before = await openTestServer({ file });
+    const ann = await Player.join(before, "Ann", { isAdmin: true });
+    const ben = await Player.join(before, "Ben");
+    await ann.do('create character "Robin"', "go emberfall", "n", "n", "take lantern");
+    await ben.do('create character "Wren"', 'report Robin about="Took my lantern"');
+    await before.close();
+
+    // The next start makes the backup. Then things go wrong.
+    const after = await openTestServer({ file, backups });
+    const [name = ""] = await readdir(backups);
+    await (await enter(after, "Ann")).do("s", "drop lantern", "resolve 1");
+    await register(after, "Cat");
+    expect(await restoring(name)).toContain("Stop it first");
+    await after.close();
+
+    await writeFile(join(backups, "world-2000-01-01.db"), (await readFile(join(backups, name))).fill(7, 5000, 30_000));
+    expect(await restoring("world-2000-01-01.db")).toContain("the backup is damaged");
+    expect(await restoring("nothing.db")).toContain("There is no backup");
+    const unharmed = await openTestServer({ file });
+    expect(unharmed.accounts.list().map((account) => account.name)).toEqual(["Ann", "Ben", "Cat"]);
+    await unharmed.close();
+
+    expect(await restoring()).toContain(name);
+    expect(await restoring(name)).toContain(`The world is back to ${name}`);
+    const restored = await openTestServer({ file });
+    expect(restored.accounts.list()).toMatchObject([{ name: "Ann", characters: ["Robin"] }, { name: "Ben", characters: ["Wren"] }]);
+    const again = await enter(restored, "Ann");
+    expect(await again.do("inventory")).toContain("Rusty Lantern");
+    expect(await again.do("reports")).toContain("about Robin, from Wren");
+    await restored.close();
+
+    // The world it replaced is kept, so this can be taken back too.
+    const replaced = (await readdir(backups)).find((known) => known.startsWith("replaced-") && known.endsWith(".db"));
+    expect(await restoring(replaced!)).toContain("The world is back to");
+    const returned = await start({ file });
+    expect(returned.accounts.list()).toHaveLength(3);
+    expect(await (await enter(returned, "Ann")).do("inventory")).not.toContain("Rusty Lantern");
+  }, 60_000);
+
+  test("of a report, a suspension and an appeal", async () => {
+    const file = join(folder, "world.db");
+    const first = await openTestServer({ file });
+    const ann = await Player.join(first, "Ann", { isAdmin: true });
+    const [ben, cat] = [await Player.join(first, "Ben"), await Player.join(first, "Cat")];
+    await ann.do('create character "Robin"');
+    await ben.do('create character "Wren"', "say Something cruel");
+    await cat.do('create character "Fox"');
+    await ben.do("say Something worse");
+    // Nobody's browser is told which account is behind a character.
+    expect(JSON.stringify(cat.messages)).not.toContain("user-");
+
+    await cat.do('report Wren about="Insults"');
+    expect(await ann.do("reports 1")).toContain("Something worse");
+    await ann.do('suspend Wren "3d" about="Insults"', "resolve 1");
+    expect(cat.heard.join("\n")).toContain("looked at your report 1");
+    expect(await ben.do("say Hello")).toContain("You cannot play until");
+    const wrenCookie = (await ask(first, "login", { name: "Ben", password: PASSWORD })).cookie;
+    await first.close();
+
+    // It lasts through a restart, and through logging in again.
+    const second = await start({ file });
+    const back = await Player.enter(second, wrenCookie);
+    expect(back.heard.join("\n")).toContain("You cannot play until");
+    expect(await back.do("appeal It will not happen again")).toContain("has been sent");
+    const admin = await enter(second, "Ann");
+    expect(admin.heard.join("\n")).toContain("One report is waiting");
+    expect(await admin.do("reports 2")).toContain("It will not happen again");
+    await admin.do("reinstate Wren", 'resolve 2 note="Welcome back."');
+    expect(back.heard.join("\n")).toContain("Welcome back.");
+    expect(await back.do("say Thank you")).toContain("You say");
+  }, 60_000);
 });
 
 describe("a connection", () => {

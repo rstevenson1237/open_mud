@@ -43,7 +43,8 @@ export interface Stage {
   now: number;
   /** From 0 up to 1. */
   random(): number;
-  tell(users: string[], kind: MessageKind, parts: Message["parts"]): void;
+  /** `by` is the user whose doing this is, if it was anyone's. */
+  tell(users: string[], kind: MessageKind, parts: Message["parts"], by?: string): void;
   /** Remembers this moment. Calling the result undoes everything since. */
   mark(): () => void;
   travel(user: string, to: string, departure?: string): void;

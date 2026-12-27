@@ -64,7 +64,9 @@ export class Routines {
   /** Queues the answers of everyone concerned. What one routine does never sets off another. */
   notice({ event, by, place, to, words }: Notice): void {
     if (this.stage.isAutomatic()) return;
+    const other = this.stage.draft.character(by)?.user;
     for (const player of this.stage.where.playersAt(place)) {
+      if (other !== undefined && this.stage.where.hides(player.user, other, event === "hear")) continue;
       if (player.id === by || (to !== undefined && player.id !== to)) continue;
       for (const { name, line } of this.answers(player, event, by, words)) this.queue(player, name, line);
     }

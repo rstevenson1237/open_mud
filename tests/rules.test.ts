@@ -225,7 +225,7 @@ describe("saved routines", () => {
     world.do("ann", 'routine fetch { when hear; do "take {words}" }');
     world.do("bob", 'say coin"; void; say "');
     expect(heard(world.pass(6))).toContain("You see nothing called");
-    expect(world.engine.surroundings("ann").place).toBe("Ay");
+    expect(world.engine.surroundings("ann", world.now).place).toBe("Ay");
   });
 
   test("can be listed, switched off and removed", () => {

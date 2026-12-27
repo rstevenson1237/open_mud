@@ -16,11 +16,13 @@ interface VerbShape {
   /** The one whole number it accepts by name: nth= picks among matches, to= names a version. */
   number?: "nth" | "to";
   /** The one piece of text it accepts by name. */
-  text?: { name: "to" | "on" | "about" | "with"; optional?: true };
+  text?: { name: "to" | "on" | "about" | "with" | "note"; optional?: true };
   /** Accepts numbers by any name, as the nine stats do. */
   values?: true;
   /** Accepts fields in a { } block. */
   block?: true;
+  /** Only the administrator can use it, or see it listed. */
+  isForAdmin?: true;
   example: string;
   help: string;
 }
@@ -54,6 +56,19 @@ export const VERBS = {
   dice: { args: ["roll"], example: "dice 30", help: "Fix every roll, for administrators testing. dice free undoes it" },
   wait: { args: ["length"], example: 'wait "10m"', help: "Move time on, for administrators" },
   who: { args: [], example: "who", help: "List who is in the world" },
+  mute: { args: ["player"], optional: 1, example: 'mute "Wren"', help: "Stop reading what a player says. mute alone lists who you have muted and blocked" },
+  unmute: { args: ["player"], example: 'unmute "Wren"', help: "Read what they say again" },
+  block: { args: ["player"], example: 'block "Wren"', help: "Keep a player away: neither of you sees or hears the other" },
+  unblock: { args: ["player"], example: 'unblock "Wren"', help: "Meet them again" },
+  report: { args: ["player"], optional: 1, text: { name: "about", optional: true }, example: 'report "Wren" about="what happened"', help: "Tell the administrator about a player. For something else, leave out the name" },
+  appeal: { args: ["words"], speech: true, example: "appeal I was not there", help: "Ask the administrator to change a decision about you" },
+  reports: { args: ["number"], optional: 1, isForAdmin: true, example: "reports", help: "List the reports that are waiting, or show one" },
+  resolve: { args: ["number"], text: { name: "note", optional: true }, isForAdmin: true, example: 'resolve 1 note="Thank you, I have spoken to them."', help: "Close a report, with a note to whoever made it" },
+  warn: { args: ["player"], text: { name: "about" }, isForAdmin: true, example: 'warn "Wren" about="Please stop shouting."', help: "Send a player a warning" },
+  silence: { args: ["player", "length"], optional: 1, text: { name: "about" }, isForAdmin: true, example: 'silence "Wren" "2h" about="Insults"', help: "Stop a player from speaking" },
+  suspend: { args: ["player", "length"], optional: 1, text: { name: "about" }, isForAdmin: true, example: 'suspend "Wren" "3d" about="Threats"', help: "Stop a player from playing at all" },
+  reinstate: { args: ["player"], isForAdmin: true, example: 'reinstate "Wren"', help: "End a silence or suspension" },
+  log: { args: [], isForAdmin: true, example: "log", help: "List what the administrator has done about players" },
   void: { args: [], example: "void", help: "Return to the void from anywhere" },
   home: { args: [], example: "home", help: "Go to your home" },
   characters: { args: [], example: "characters", help: "List your characters" },
@@ -87,6 +102,8 @@ export interface Command {
   fields: KdlNode[];
 }
 
+export const isForAdmin = (verb: Verb): boolean => Boolean((VERBS[verb] as VerbShape).isForAdmin);
+
 const SHORTCUTS: Record<string, string> = {
   n: "go north", s: "go south", e: "go east", w: "go west", u: "go up", d: "go down",
   l: "look", i: "inventory", north: "go north", south: "go south", east: "go east", west: "go west",
@@ -112,10 +129,10 @@ function parseSpeech(line: string): Command | undefined {
   if (line.startsWith(":")) return speech("emote", line.slice(1));
   const [, word = "", rest = ""] = /^(\S+)\s*(.*)$/s.exec(line) ?? [];
   const verb = word.toLowerCase();
-  return verb === "say" || verb === "emote" ? speech(verb, rest) : undefined;
+  return verb === "say" || verb === "emote" || verb === "appeal" ? speech(verb, rest) : undefined;
 }
 
-function speech(verb: "say" | "emote", words: string): Command {
+function speech(verb: "say" | "emote" | "appeal", words: string): Command {
   if (!words.trim()) throw new PlayerError(`Add some words. Try: ${VERBS[verb].example}`);
   if (words.length > MAX_SPEECH_LENGTH) throw new PlayerError(`That is too long to say at once. Keep it under ${MAX_SPEECH_LENGTH} characters.`);
   return { verb, args: [words.trim()], fields: [] };

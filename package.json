@@ -15,6 +15,7 @@
     "start": "vite build && npm run server",
     "server": "node --disable-warning=ExperimentalWarning src/server/main.ts",
     "accounts": "node --disable-warning=ExperimentalWarning src/server/manage.ts",
+    "restore": "node --disable-warning=ExperimentalWarning src/server/restore-main.ts",
     "check": "node src/server/check.ts",
     "typecheck": "tsc",
     "test": "vitest run",

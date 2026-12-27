@@ -36,6 +36,19 @@ text: time – Tell the time. Administrators can use time 20, time stop and time
 text: dice 30 – Fix every roll, for administrators testing. dice free undoes it.
 text: wait "10m" – Move time on, for administrators.
 text: who – List who is in the world.
+text: mute "Wren" – Stop reading what a player says. mute alone lists who you have muted and blocked.
+text: unmute "Wren" – Read what they say again.
+text: block "Wren" – Keep a player away: neither of you sees or hears the other.
+text: unblock "Wren" – Meet them again.
+text: report "Wren" about="what happened" – Tell the administrator about a player. For something else, leave out the name.
+text: appeal I was not there – Ask the administrator to change a decision about you.
+text: reports – List the reports that are waiting, or show one.
+text: resolve 1 note="Thank you, I have spoken to them." – Close a report, with a note to whoever made it.
+text: warn "Wren" about="Please stop shouting." – Send a player a warning.
+text: silence "Wren" "2h" about="Insults" – Stop a player from speaking.
+text: suspend "Wren" "3d" about="Threats" – Stop a player from playing at all.
+text: reinstate "Wren" – End a silence or suspension.
+text: log – List what the administrator has done about players.
 text: void – Return to the void from anywhere.
 text: home – Go to your home.
 text: characters – List your characters.
